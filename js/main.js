@@ -13,6 +13,13 @@ function showToast(msg) {
   setTimeout(() => el.remove(), 3200);
 }
 
+function getInitials(name) {
+  const parts = String(name || "AR").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "AR";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 function applyTheme(theme) {
   const mode = theme === "light" ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", mode);
@@ -26,23 +33,48 @@ function applyTheme(theme) {
 }
 
 /* ============================================================================
-   CATEGORY 2: SHARED CHROME, DATE BADGE & MOBILE DRAWER (100% CLICKABLE FIX)
+   CATEGORY 2: RESPONSIVE SIDEBAR PLACEMENT (PC STICKY LEFT / MOBILE DRAWER)
    ============================================================================ */
-function applyMobileDrawerFix() {
+function syncResponsiveSidebarPlacement() {
+  const appShell = document.querySelector(".app-shell");
   const sidebar = document.getElementById("sidebar");
   const backdrop = document.getElementById("sidebarBackdrop");
-  if (!sidebar || !backdrop) return;
+  if (!appShell || !sidebar || !backdrop) return;
 
-  // Move sidebar to document.body so it escapes .app-shell stacking context
-  if (sidebar.parentElement !== document.body) {
-    document.body.appendChild(sidebar);
+  const isMobile = window.innerWidth <= 860;
+
+  if (isMobile) {
+    if (sidebar.parentElement !== document.body) {
+      document.body.appendChild(sidebar);
+    }
+  } else {
+    sidebar.classList.remove("open");
+    backdrop.classList.remove("open");
+    if (sidebar.parentElement !== appShell) {
+      appShell.insertBefore(sidebar, appShell.firstChild);
+    }
   }
 
-  let styleTag = document.getElementById("mobileDrawerOverrideStyle");
+  let styleTag = document.getElementById("responsiveSidebarOverrideStyle");
   if (!styleTag) {
     styleTag = document.createElement("style");
-    styleTag.id = "mobileDrawerOverrideStyle";
+    styleTag.id = "responsiveSidebarOverrideStyle";
     styleTag.textContent = `
+      @media (min-width: 861px) {
+        .app-shell {
+          display: flex !important;
+          align-items: flex-start !important;
+        }
+        #sidebar.sidebar {
+          position: sticky !important;
+          top: 0 !important;
+          left: 0 !important;
+          width: 256px !important;
+          height: 100vh !important;
+          transform: none !important;
+          z-index: 25 !important;
+        }
+      }
       @media (max-width: 860px) {
         .sidebar-backdrop {
           display: none !important;
@@ -68,7 +100,6 @@ function applyMobileDrawerFix() {
           box-shadow: 12px 0 36px rgba(0, 0, 0, 0.7) !important;
           transform: translateX(-105%) !important;
           pointer-events: auto !important;
-          opacity: 1 !important;
         }
         [data-theme="light"] #sidebar.sidebar {
           background: #f0f9ff !important;
@@ -89,9 +120,144 @@ function applyMobileDrawerFix() {
   }
 }
 
+/* ============================================================================
+   CATEGORY 3: EDIT PROFILE MODAL & LIVE PROFILE SYNC ACROSS ALL PAGES
+   ============================================================================ */
+function renderProfileInfo() {
+  const p = appState.profile || {};
+  const fullName = p.fullName || "Alex Rivera";
+  const brandTitle = p.brandTitle || "ALEX.DEV";
+  const subtitle = p.subtitle || "Web Developer & Restaurant Shift Operations Lead — Cuenca, Batangas, Philippines";
+  const intro = p.intro || "Full-stack enthusiast, web builder, and restaurant shift lead crafting practical tools for personal budgeting and semi-monthly payroll.";
+  const initials = getInitials(fullName);
+
+  document.querySelectorAll("#headerName, #heroName, #aboutFullName").forEach((el) => {
+    if (el) el.textContent = fullName;
+  });
+
+  document.querySelectorAll(".brand-title").forEach((el) => {
+    if (el) el.textContent = brandTitle;
+  });
+
+  document.querySelectorAll(".avatar-mini, .avatar-lg").forEach((el) => {
+    if (el) el.textContent = initials;
+  });
+
+  const heroIntro = document.getElementById("heroIntro");
+  if (heroIntro) heroIntro.textContent = intro;
+
+  const aboutSub = document.querySelector(".profile-banner .muted");
+  if (aboutSub) aboutSub.textContent = subtitle;
+}
+
+function initEditProfileFeature() {
+  // Inject Edit Profile Modal so it works on every page
+  if (!document.getElementById("editProfileModal")) {
+    const modal = document.createElement("div");
+    modal.id = "editProfileModal";
+    modal.style.cssText =
+      "display:none;position:fixed;inset:0;background:rgba(2,10,23,0.72);backdrop-filter:blur(4px);z-index:11000;align-items:center;justify-content:center;padding:16px;";
+    modal.innerHTML = `
+      <div class="card" style="width:100%;max-width:460px;margin:auto;position:relative;">
+        <div class="card-header-row" style="margin-bottom:12px;">
+          <h2>Edit Profile</h2>
+          <button type="button" id="closeProfileModalBtn" class="icon-btn" aria-label="Close">✕</button>
+        </div>
+        <form id="editProfileForm" class="form-grid">
+          <div class="form-group">
+            <label for="profBrandInput">Brand / Sidebar Title</label>
+            <input type="text" id="profBrandInput" class="input" placeholder="e.g., ANXONI.DEV" required />
+          </div>
+          <div class="form-group">
+            <label for="profNameInput">Full Name</label>
+            <input type="text" id="profNameInput" class="input" placeholder="Your Full Name" required />
+          </div>
+          <div class="form-group">
+            <label for="profSubtitleInput">Role &amp; Location Subtitle</label>
+            <input type="text" id="profSubtitleInput" class="input" placeholder="e.g., Web Builder — Lipa City, Batangas" />
+          </div>
+          <div class="form-group">
+            <label for="profIntroInput">Dashboard Bio / Intro</label>
+            <textarea id="profIntroInput" class="input" rows="3" placeholder="Short bio displayed on your dashboard"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+            <button type="button" id="cancelProfileModalBtn" class="btn btn-outline">Cancel</button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const openModal = () => {
+      const p = appState.profile || {};
+      document.getElementById("profBrandInput").value = p.brandTitle || "ALEX.DEV";
+      document.getElementById("profNameInput").value = p.fullName || "Alex Rivera";
+      document.getElementById("profSubtitleInput").value =
+        p.subtitle || "Web Developer & Restaurant Shift Operations Lead — Cuenca, Batangas, Philippines";
+      document.getElementById("profIntroInput").value = p.intro || "";
+      modal.style.display = "flex";
+    };
+
+    const closeModal = () => {
+      modal.style.display = "none";
+    };
+
+    document.getElementById("closeProfileModalBtn")?.addEventListener("click", closeModal);
+    document.getElementById("cancelProfileModalBtn")?.addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.getElementById("editProfileForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      appState.profile = {
+        ...appState.profile,
+        brandTitle: document.getElementById("profBrandInput").value.trim() || "ALEX.DEV",
+        fullName: document.getElementById("profNameInput").value.trim() || "Alex Rivera",
+        subtitle: document.getElementById("profSubtitleInput").value.trim(),
+        intro: document.getElementById("profIntroInput").value.trim()
+      };
+      saveState(appState);
+      renderProfileInfo();
+      closeModal();
+      showToast("Profile updated & synced!");
+    });
+
+    // Clicking the top-right profile chip opens Edit Profile directly
+    document.querySelectorAll(".profile-chip").forEach((chip) => {
+      chip.title = "Edit Profile";
+      chip.addEventListener("click", (e) => {
+        e.preventDefault();
+        openModal();
+      });
+    });
+
+    // Also add an "Edit Profile" button inside About Me banner if present
+    const banner = document.querySelector(".profile-banner");
+    if (banner && !document.getElementById("aboutEditProfileBtn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "aboutEditProfileBtn";
+      btn.className = "btn btn-primary btn-sm";
+      btn.textContent = "✏️ Edit Profile";
+      btn.style.marginTop = "12px";
+      btn.addEventListener("click", openModal);
+      banner.appendChild(btn);
+    }
+  }
+}
+
+/* ============================================================================
+   CATEGORY 4: SHARED CHROME, DATE BADGE & MOBILE DRAWER EVENTS
+   ============================================================================ */
 function initSharedChrome() {
   applyTheme(appState.theme);
-  applyMobileDrawerFix();
+  syncResponsiveSidebarPlacement();
+  window.addEventListener("resize", syncResponsiveSidebarPlacement);
+
+  renderProfileInfo();
+  initEditProfileFeature();
 
   const dateEl = document.getElementById("currentDate");
   if (dateEl) {
@@ -102,13 +268,6 @@ function initSharedChrome() {
       day: "numeric"
     });
   }
-
-  document.querySelectorAll("#headerName, #heroName, #aboutFullName").forEach((el) => {
-    if (el) el.textContent = appState.profile.fullName;
-  });
-
-  const heroIntro = document.getElementById("heroIntro");
-  if (heroIntro) heroIntro.textContent = appState.profile.intro;
 
   document.getElementById("themeToggle")?.addEventListener("click", () => {
     applyTheme(appState.theme === "dark" ? "light" : "dark");
@@ -125,6 +284,7 @@ function initSharedChrome() {
 
   document.getElementById("menuToggle")?.addEventListener("click", (e) => {
     e.stopPropagation();
+    syncResponsiveSidebarPlacement();
     sidebar?.classList.toggle("open");
     backdrop?.classList.toggle("open");
   });
@@ -139,7 +299,7 @@ function initSharedChrome() {
 }
 
 /* ============================================================================
-   CATEGORY 3: CANVAS BAR CHARTS (LIGHT BLUE ACCENT PALETTE)
+   CATEGORY 5: CANVAS BAR CHARTS (LIGHT BLUE ACCENT PALETTE)
    ============================================================================ */
 function drawSimpleBarChart(canvasId, labels, values, colors) {
   const canvas = document.getElementById(canvasId);
@@ -188,9 +348,11 @@ function drawSimpleBarChart(canvasId, labels, values, colors) {
 }
 
 /* ============================================================================
-   CATEGORY 4: HOME DASHBOARD, PORTFOLIO FILTERS & CONTACT FORM
+   CATEGORY 6: HOME DASHBOARD, PORTFOLIO FILTERS & CONTACT FORM
    ============================================================================ */
 function renderHomeDashboard() {
+  renderProfileInfo();
+
   const totalBalance = appState.accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
   const savingsAcc = appState.accounts.find((a) => a.id === "acc-savings");
   const goalSaved = (appState.savingsGoals || []).reduce((s, g) => s + (Number(g.saved) || 0), 0);
@@ -330,7 +492,7 @@ function initContactPage() {
 }
 
 /* ============================================================================
-   CATEGORY 5: PREMIUM MONEY CURSOR HALO, TRAIL & CLICK RIPPLE (PC ONLY)
+   CATEGORY 7: PREMIUM MONEY CURSOR HALO, TRAIL & CLICK RIPPLE (PC ONLY)
    ============================================================================ */
 function spawnMoneyParticle(x, y, burst = false) {
   const moneyIcons = ["💵", "💸", "🪙", "💰", "₱", "💎", "✨"];
@@ -433,7 +595,7 @@ function initMoneyCursorTrail() {
 }
 
 /* ============================================================================
-   CATEGORY 6: APP INITIALIZATION
+   CATEGORY 8: APP INITIALIZATION
    ============================================================================ */
 document.addEventListener("DOMContentLoaded", () => {
   initSharedChrome();
