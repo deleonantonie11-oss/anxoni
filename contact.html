@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact — Personal Hub & Finance System</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">ALEX.DEV</div>
+          <div class="brand-sub">Portfolio &amp; Finance</div>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <a href="index.html" class="nav-link" data-nav="home">Home / Dashboard</a>
+        <a href="about.html" class="nav-link" data-nav="about">About Me</a>
+        <a href="portfolio.html" class="nav-link" data-nav="portfolio">Portfolio</a>
+        <a href="budget.html" class="nav-link" data-nav="budget">Monthly Budget</a>
+        <a href="salary.html" class="nav-link" data-nav="salary">Salary Calculator</a>
+        <a href="contact.html" class="nav-link active" data-nav="contact">Contact</a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="status-pill"><span class="status-dot"></span> Offline Ready</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggle" class="icon-btn mobile-only" type="button" aria-label="Toggle Menu">☰</button>
+          <span id="currentDate" class="date-badge"></span>
+        </div>
+        <div class="topbar-right">
+          <button id="themeToggle" class="btn btn-outline btn-sm" type="button">Light Mode</button>
+          <a href="about.html" class="profile-chip" title="View Profile">
+            <span class="avatar-mini">AR</span>
+            <span id="headerName">Alex Rivera</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <section class="card">
+          <p class="eyebrow">Get In Touch</p>
+          <h1>Contact &amp; Links</h1>
+          <p class="muted" style="margin-top: 6px;">Connect for web development projects, finance tracker feedback, or shift payroll inquiries.</p>
+        </section>
+
+        <section class="contact-grid">
+          <article class="card contact-card">
+            <h3>Email</h3>
+            <p class="muted">alex.rivera.dev@example.com</p>
+            <a href="mailto:alex.rivera.dev@example.com" class="btn btn-primary btn-sm">Send Email</a>
+          </article>
+          <article class="card contact-card">
+            <h3>GitHub</h3>
+            <p class="muted">github.com/alexrivera-dev</p>
+            <a href="https://github.com" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Open GitHub</a>
+          </article>
+          <article class="card contact-card">
+            <h3>LinkedIn &amp; Social</h3>
+            <p class="muted">linkedin.com/in/alexrivera-dev</p>
+            <a href="https://linkedin.com" target="_blank" rel="noopener" class="btn btn-outline btn-sm">View Profile</a>
+          </article>
+          <article class="card contact-card">
+            <h3>Location &amp; Availability</h3>
+            <p class="muted">Cuenca, Batangas, Philippines</p>
+            <span class="badge-present">Available for Projects</span>
+          </article>
+        </section>
+
+        <section class="card">
+          <h2>Quick Message Note</h2>
+          <form id="contactForm" class="form-grid" style="margin-top: 12px; max-width: 600px;">
+            <div class="form-group">
+              <label for="contactSender">Your Name</label>
+              <input type="text" id="contactSender" class="input" required />
+            </div>
+            <div class="form-group">
+              <label for="contactEmail">Your Email</label>
+              <input type="email" id="contactEmail" class="input" required />
+            </div>
+            <div class="form-group">
+              <label for="contactMessage">Message</label>
+              <textarea id="contactMessage" class="input" rows="4" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Message Log</button>
+          </form>
+          <div id="contactStatus" class="muted small-text" style="margin-top: 10px;"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

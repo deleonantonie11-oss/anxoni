@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semi-Monthly Salary Calculator — Personal Hub & Finance System</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/salary.css" />
+</head>
+<body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">ALEX.DEV</div>
+          <div class="brand-sub">Portfolio &amp; Finance</div>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <a href="index.html" class="nav-link" data-nav="home">Home / Dashboard</a>
+        <a href="about.html" class="nav-link" data-nav="about">About Me</a>
+        <a href="portfolio.html" class="nav-link" data-nav="portfolio">Portfolio</a>
+        <a href="budget.html" class="nav-link" data-nav="budget">Monthly Budget</a>
+        <a href="salary.html" class="nav-link active" data-nav="salary">Salary Calculator</a>
+        <a href="contact.html" class="nav-link" data-nav="contact">Contact</a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="status-pill"><span class="status-dot"></span> Offline Ready</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggle" class="icon-btn mobile-only" type="button" aria-label="Toggle Menu">☰</button>
+          <span id="currentDate" class="date-badge"></span>
+        </div>
+        <div class="topbar-right">
+          <button id="themeToggle" class="btn btn-outline btn-sm" type="button">Light Mode</button>
+          <a href="about.html" class="profile-chip" title="View Profile">
+            <span class="avatar-mini">AR</span>
+            <span id="headerName">Alex Rivera</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <section class="card">
+          <div class="card-header-row">
+            <div>
+              <p class="eyebrow">Restaurant Shift Payroll &amp; Attendance</p>
+              <h1>Semi-Monthly Salary Calculator</h1>
+            </div>
+            <div class="inline-controls">
+              <label class="small-text muted" for="payrollMonthSelect">Month:</label>
+              <input type="month" id="payrollMonthSelect" class="input" />
+              <div class="cutoff-toggle">
+                <button type="button" class="btn btn-primary btn-sm" id="cutoff1Btn">1st Cutoff (1–15 · Rel. 17th)</button>
+                <button type="button" class="btn btn-outline btn-sm" id="cutoff2Btn">2nd Cutoff (16–End · Rel. 2nd)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAYROLL SETTINGS -->
+        <section class="card">
+          <h2>Payroll Settings &amp; Rates</h2>
+          <form id="payrollSettingsForm" class="settings-grid" style="margin-top: 12px;">
+            <div class="form-group">
+              <label for="setEmployeeName">Employee Name</label>
+              <input type="text" id="setEmployeeName" class="input" required />
+            </div>
+            <div class="form-group">
+              <label for="setDailyRate">Daily Basic Wage (₱)</label>
+              <input type="number" id="setDailyRate" class="input" step="0.01" min="1" required />
+            </div>
+            <div class="form-group">
+              <label for="setRegHours">Regular Hours Ref.</label>
+              <input type="number" id="setRegHours" class="input" step="0.5" min="1" required />
+            </div>
+            <div class="form-group">
+              <label for="setHourlyRate">Computed Hourly Rate (₱)</label>
+              <input type="text" id="setHourlyRate" class="input" readonly />
+            </div>
+            <div class="form-group">
+              <label for="setMealRate">Meal Deduction / Meal (₱)</label>
+              <input type="number" id="setMealRate" class="input" step="0.01" min="0" required />
+            </div>
+            <div class="form-group">
+              <label for="setOtMult">Overtime Multiplier</label>
+              <input type="number" id="setOtMult" class="input" step="0.05" min="1" required />
+            </div>
+            <div class="form-group">
+              <label for="setSpecialRate">Special Non-Working (x)</label>
+              <input type="number" id="setSpecialRate" class="input" step="0.05" min="1" required />
+            </div>
+            <div class="form-group">
+              <label for="setRegHolRate">Regular Holiday (x)</label>
+              <input type="number" id="setRegHolRate" class="input" step="0.05" min="1" required />
+            </div>
+            <div class="form-actions" style="align-self: end;">
+              <button type="submit" class="btn btn-primary btn-sm">Save Settings</button>
+              <button type="button" id="loadSamplePayrollBtn" class="btn btn-outline btn-sm">Load Sample Ref.</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- ATTENDANCE CALENDAR + DAILY EDITOR -->
+        <section class="two-col-grid">
+          <article class="card">
+            <div class="card-header-row">
+              <h2 id="calendarTitle">Attendance Calendar</h2>
+              <div class="legend-row small-text">
+                <span class="badge-present">Present</span>
+                <span class="badge-dayoff">Day Off</span>
+                <span class="badge-absent">Absent</span>
+                <span class="badge-holiday">Holiday</span>
+              </div>
+            </div>
+            <div id="attendanceCalendarGrid" class="calendar-grid" style="margin-top: 12px;"></div>
+          </article>
+
+          <article class="card">
+            <h2 id="attEditorTitle">Daily Attendance Entry</h2>
+            <form id="attendanceForm" class="form-grid" style="margin-top: 10px;">
+              <div class="two-col-grid">
+                <div class="form-group">
+                  <label for="attDate">Day / Date</label>
+                  <input type="date" id="attDate" class="input" required />
+                </div>
+                <div class="form-group">
+                  <label for="attStatus">Attendance Status</label>
+                  <select id="attStatus" class="input">
+                    <option value="Present">Present</option>
+                    <option value="Day Off">Day Off</option>
+                    <option value="Absent">Absent</option>
+                    <option value="Holiday">Holiday</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="two-col-grid" id="shiftTimeFields">
+                <div class="form-group">
+                  <label for="attTimeIn">Time In</label>
+                  <input type="time" id="attTimeIn" class="input" />
+                </div>
+                <div class="form-group">
+                  <label for="attTimeOut">Time Out (Overnight OK)</label>
+                  <input type="time" id="attTimeOut" class="input" />
+                </div>
+                <div class="form-group">
+                  <label for="attBreakStart">Break Time Start</label>
+                  <input type="time" id="attBreakStart" class="input" />
+                </div>
+                <div class="form-group">
+                  <label for="attBreakEnd">Break Time End</label>
+                  <input type="time" id="attBreakEnd" class="input" />
+                </div>
+              </div>
+
+              <div class="two-col-grid">
+                <div class="form-group">
+                  <label for="attOvertime">Overtime Hours</label>
+                  <input type="number" id="attOvertime" class="input" step="0.25" min="0" value="0" />
+                </div>
+                <div class="form-group">
+                  <label for="attMeals">Meals Daily Total (1 meal = 1h ref)</label>
+                  <input type="number" id="attMeals" class="input" step="1" min="0" value="0" />
+                </div>
+              </div>
+
+              <div class="two-col-grid">
+                <div class="form-group">
+                  <label for="attHolidayType">Day / Holiday Rate Type</label>
+                  <select id="attHolidayType" class="input">
+                    <option value="regularWorkday">Regular Working Day (1.0x)</option>
+                    <option value="specialNonWorking">Special Non-Working Day (1.3x)</option>
+                    <option value="regularHoliday">Regular Holiday / Double Pay (2.0x)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="attComputedHours">Computed Daily Hours</label>
+                  <input type="text" id="attComputedHours" class="input" readonly value="0.00 hrs" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="attNotes">Notes</label>
+                <input type="text" id="attNotes" class="input" placeholder="e.g., Closing shift, station duty" />
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save Attendance</button>
+                <button type="button" id="deleteAttendanceBtn" class="btn btn-danger-outline">Delete Day</button>
+              </div>
+            </form>
+          </article>
+        </section>
+
+        <!-- CUTOFF SUMMARY + SALARY COMPUTATION -->
+        <section class="two-col-grid">
+          <article class="card">
+            <h2 id="cutoffSummaryTitle">Cutoff Attendance Summary</h2>
+            <div class="summary-kv-grid" style="margin-top: 12px;">
+              <div><span class="muted">Total Days:</span> <strong id="sumTotalDays">0</strong></div>
+              <div><span class="muted">Total Hours:</span> <strong id="sumTotalHours">0.00</strong></div>
+              <div><span class="muted">Regular Hours:</span> <strong id="sumRegHours">0.00</strong></div>
+              <div><span class="muted">Overtime Hours:</span> <strong id="sumOtHours">0.00</strong></div>
+              <div><span class="muted">Total Meals:</span> <strong id="sumMeals">0</strong></div>
+              <div><span class="muted">Days Present:</span> <strong id="sumPresent">0</strong></div>
+              <div><span class="muted">Day Offs:</span> <strong id="sumDayOff">0</strong></div>
+              <div><span class="muted">Absents:</span> <strong id="sumAbsent">0</strong></div>
+              <div><span class="muted">Holiday Days:</span> <strong id="sumHoliday">0</strong></div>
+            </div>
+            <p class="muted small-text" id="combinedMonthlySalaryText" style="margin-top: 14px;"></p>
+          </article>
+
+          <article class="card">
+            <h2>Salary Computation</h2>
+            <form id="salaryCalcForm" class="form-grid" style="margin-top: 10px;">
+              <div class="two-col-grid">
+                <div class="form-group">
+                  <label for="addEarningsInput">Additional Earnings (₱)</label>
+                  <input type="number" id="addEarningsInput" class="input" step="0.01" min="0" value="0" />
+                </div>
+                <div class="form-group">
+                  <label for="mealDedAdjInput">Meal Deduction (₱) <span class="muted small-text">(Editable)</span></label>
+                  <input type="number" id="mealDedAdjInput" class="input" step="0.01" min="0" value="0" />
+                </div>
+              </div>
+              <div class="three-col-grid">
+                <div class="form-group">
+                  <label for="sssInput">SSS (₱)</label>
+                  <input type="number" id="sssInput" class="input" step="0.01" min="0" value="0" />
+                </div>
+                <div class="form-group">
+                  <label for="philhealthInput">PhilHealth (₱)</label>
+                  <input type="number" id="philhealthInput" class="input" step="0.01" min="0" value="0" />
+                </div>
+                <div class="form-group">
+                  <label for="pagibigInput">Pag-IBIG (₱)</label>
+                  <input type="number" id="pagibigInput" class="input" step="0.01" min="0" value="0" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="otherDedInput">Other Deductions (₱)</label>
+                <input type="number" id="otherDedInput" class="input" step="0.01" min="0" value="0" />
+              </div>
+            </form>
+
+            <div class="payroll-breakdown" id="salaryBreakdownBox" style="margin-top: 14px;"></div>
+
+            <div class="form-actions" style="margin-top: 14px;">
+              <button type="button" id="savePayrollBtn" class="btn btn-primary">Save Payroll Record</button>
+              <button type="button" id="printPayslipBtn" class="btn btn-outline">Print / Save Payslip PDF</button>
+            </div>
+          </article>
+        </section>
+
+        <!-- PAYSLIP PREVIEW + SAVED PAYROLL HISTORY -->
+        <section class="two-col-grid">
+          <article class="card payslip-card" id="payslipPreview">
+            <div class="payslip-header">
+              <div>
+                <p class="eyebrow">Official Shift Payslip</p>
+                <h2 id="slipEmployeeName">Alex Rivera</h2>
+              </div>
+              <span id="slipReleaseDate" class="date-badge">Release Date: —</span>
+            </div>
+            <div id="payslipBody" class="stack-list" style="margin-top: 12px;"></div>
+          </article>
+
+          <article class="card">
+            <h2>Saved Payroll History</h2>
+            <div id="savedPayrollsList" class="stack-list" style="margin-top: 12px;"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/salary.js"></script>
+</body>
+</html>

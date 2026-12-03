@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home / Dashboard — Personal Hub & Finance System</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">ALEX.DEV</div>
+          <div class="brand-sub">Portfolio &amp; Finance</div>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <a href="index.html" class="nav-link active" data-nav="home">Home / Dashboard</a>
+        <a href="about.html" class="nav-link" data-nav="about">About Me</a>
+        <a href="portfolio.html" class="nav-link" data-nav="portfolio">Portfolio</a>
+        <a href="budget.html" class="nav-link" data-nav="budget">Monthly Budget</a>
+        <a href="salary.html" class="nav-link" data-nav="salary">Salary Calculator</a>
+        <a href="contact.html" class="nav-link" data-nav="contact">Contact</a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="status-pill"><span class="status-dot"></span> Offline Ready</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggle" class="icon-btn mobile-only" type="button" aria-label="Toggle Menu">☰</button>
+          <span id="currentDate" class="date-badge"></span>
+        </div>
+        <div class="topbar-right">
+          <button id="themeToggle" class="btn btn-outline btn-sm" type="button">Light Mode</button>
+          <a href="about.html" class="profile-chip" title="View Profile">
+            <span class="avatar-mini">AR</span>
+            <span id="headerName">Alex Rivera</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <section class="card hero-card">
+          <div class="hero-profile">
+            <div class="avatar-lg" aria-hidden="true">AR</div>
+            <div>
+              <p class="eyebrow">Personal Website &amp; Personal Finance System</p>
+              <h1 id="heroName">Alex Rivera</h1>
+              <p id="heroIntro" class="muted">
+                Full-stack enthusiast, web builder, and restaurant shift lead crafting practical tools for personal budgeting and semi-monthly payroll.
+              </p>
+            </div>
+          </div>
+          <div class="quick-actions">
+            <a href="budget.html?quick=income" class="btn btn-primary">+ Add Income</a>
+            <a href="budget.html?quick=expense" class="btn btn-outline">- Add Expense</a>
+            <a href="budget.html?quick=transfer" class="btn btn-outline">⇄ Transfer Money</a>
+            <a href="salary.html?focus=attendance" class="btn btn-outline">🕒 Add Attendance</a>
+            <a href="salary.html?focus=payroll" class="btn btn-outline">₱ Calculate Salary</a>
+          </div>
+        </section>
+
+        <section class="kpi-grid">
+          <article class="card kpi-card">
+            <span class="kpi-label">Total Balance</span>
+            <strong id="homeTotalBalance" class="kpi-value">₱0.00</strong>
+            <span class="kpi-meta muted">Across all active wallets</span>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Total Income</span>
+            <strong id="homeTotalIncome" class="kpi-value positive">₱0.00</strong>
+            <span class="kpi-meta muted">Recorded income entries</span>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Total Expenses</span>
+            <strong id="homeTotalExpenses" class="kpi-value negative">₱0.00</strong>
+            <span class="kpi-meta muted">Recorded expense entries</span>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Total Savings</span>
+            <strong id="homeTotalSavings" class="kpi-value accent">₱0.00</strong>
+            <span class="kpi-meta muted">Savings account &amp; goals</span>
+          </article>
+        </section>
+
+        <section class="dashboard-split">
+          <article class="card">
+            <div class="card-header-row">
+              <h2>Monthly Budget Overview</h2>
+              <a href="budget.html" class="link-accent">Manage Budget →</a>
+            </div>
+            <div class="progress-meta">
+              <span id="homeBudgetSpent">₱0.00 spent</span>
+              <span id="homeBudgetCap">Budget: ₱0.00</span>
+            </div>
+            <div class="progress-track">
+              <div id="homeBudgetBar" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <p id="homeBudgetRemaining" class="kpi-meta muted" style="margin-top: 10px;">Remaining: ₱0.00</p>
+          </article>
+
+          <article class="card">
+            <div class="card-header-row">
+              <h2>Recent Salary Computations</h2>
+              <a href="salary.html" class="link-accent">Open Payroll →</a>
+            </div>
+            <div id="homeRecentPayroll" class="stack-list"></div>
+          </article>
+        </section>
+
+        <section class="dashboard-split">
+          <article class="card">
+            <div class="card-header-row">
+              <h2>Income vs. Expense Snapshot</h2>
+              <span class="muted small-text">Live Summary</span>
+            </div>
+            <canvas id="homeSummaryChart" height="180"></canvas>
+          </article>
+
+          <article class="card">
+            <div class="card-header-row">
+              <h2>Recent Transactions</h2>
+              <a href="budget.html?tab=history" class="link-accent">View All →</a>
+            </div>
+            <div id="homeRecentTransactions" class="stack-list"></div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio — Personal Hub & Finance System</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">ALEX.DEV</div>
+          <div class="brand-sub">Portfolio &amp; Finance</div>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <a href="index.html" class="nav-link" data-nav="home">Home / Dashboard</a>
+        <a href="about.html" class="nav-link" data-nav="about">About Me</a>
+        <a href="portfolio.html" class="nav-link active" data-nav="portfolio">Portfolio</a>
+        <a href="budget.html" class="nav-link" data-nav="budget">Monthly Budget</a>
+        <a href="salary.html" class="nav-link" data-nav="salary">Salary Calculator</a>
+        <a href="contact.html" class="nav-link" data-nav="contact">Contact</a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="status-pill"><span class="status-dot"></span> Offline Ready</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggle" class="icon-btn mobile-only" type="button" aria-label="Toggle Menu">☰</button>
+          <span id="currentDate" class="date-badge"></span>
+        </div>
+        <div class="topbar-right">
+          <button id="themeToggle" class="btn btn-outline btn-sm" type="button">Light Mode</button>
+          <a href="about.html" class="profile-chip" title="View Profile">
+            <span class="avatar-mini">AR</span>
+            <span id="headerName">Alex Rivera</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <section class="card">
+          <div class="card-header-row">
+            <div>
+              <p class="eyebrow">Portfolio</p>
+              <h1>Projects, Experience &amp; Technical Stack</h1>
+            </div>
+            <div class="filter-group" id="projectFilterGroup">
+              <button class="btn btn-primary btn-sm" data-filter="All">All</button>
+              <button class="btn btn-outline btn-sm" data-filter="HTML">HTML</button>
+              <button class="btn btn-outline btn-sm" data-filter="CSS">CSS</button>
+              <button class="btn btn-outline btn-sm" data-filter="JavaScript">JavaScript</button>
+              <button class="btn btn-outline btn-sm" data-filter="Python">Python</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="portfolioGrid" class="portfolio-grid"></section>
+
+        <section class="two-col-grid">
+          <article class="card">
+            <h2>Work Experience</h2>
+            <div class="timeline-item" style="margin-top: 12px;">
+              <strong>Shift &amp; Operations Staff — Restaurant / Food Service</strong>
+              <p class="muted small-text">Managed daily shift schedules, meal logs, cutoff attendance records, and accurate payroll reconciliation.</p>
+            </div>
+            <div class="timeline-item" style="margin-top: 14px;">
+              <strong>Freelance / Student Web &amp; Script Builder</strong>
+              <p class="muted small-text">Created responsive dashboards, budget trackers, and Python utility scripts using clean modular code.</p>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2>Achievements &amp; Awards</h2>
+            <ul class="clean-list" style="margin-top: 12px;">
+              <li><strong>Academic Distinction:</strong> Consistent honor roll recognition for web &amp; computing coursework.</li>
+              <li><strong>Practical Tooling:</strong> Delivered working personal finance and payroll utilities tailored to real shift workflows.</li>
+            </ul>
+            <h3 style="margin-top: 16px;">Core Languages</h3>
+            <div class="skill-tags" style="margin-top: 8px;">
+              <span class="tag">HTML</span>
+              <span class="tag">CSS</span>
+              <span class="tag">JavaScript</span>
+              <span class="tag">Python</span>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Me — Personal Hub & Finance System</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">ALEX.DEV</div>
+          <div class="brand-sub">Portfolio &amp; Finance</div>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <a href="index.html" class="nav-link" data-nav="home">Home / Dashboard</a>
+        <a href="about.html" class="nav-link active" data-nav="about">About Me</a>
+        <a href="portfolio.html" class="nav-link" data-nav="portfolio">Portfolio</a>
+        <a href="budget.html" class="nav-link" data-nav="budget">Monthly Budget</a>
+        <a href="salary.html" class="nav-link" data-nav="salary">Salary Calculator</a>
+        <a href="contact.html" class="nav-link" data-nav="contact">Contact</a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="status-pill"><span class="status-dot"></span> Offline Ready</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggle" class="icon-btn mobile-only" type="button" aria-label="Toggle Menu">☰</button>
+          <span id="currentDate" class="date-badge"></span>
+        </div>
+        <div class="topbar-right">
+          <button id="themeToggle" class="btn btn-outline btn-sm" type="button">Light Mode</button>
+          <a href="about.html" class="profile-chip" title="View Profile">
+            <span class="avatar-mini">AR</span>
+            <span id="headerName">Alex Rivera</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <section class="card profile-banner">
+          <div class="hero-profile">
+            <div class="avatar-lg">AR</div>
+            <div>
+              <p class="eyebrow">About Me</p>
+              <h1 id="aboutFullName">Alex Rivera</h1>
+              <p class="muted">Web Developer &amp; Restaurant Shift Operations Lead — Cuenca, Batangas, Philippines</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="two-col-grid">
+          <article class="card">
+            <h2>Personal Introduction</h2>
+            <p class="muted" style="margin-top: 10px;">
+              I build clean, practical web interfaces and spreadsheet-inspired tools that solve real everyday problems—from tracking multi-wallet personal budgets to managing semi-monthly restaurant shift attendance, meals, overtime, and payslips.
+            </p>
+            <h3 style="margin-top: 18px;">Current Education</h3>
+            <p class="muted" style="margin-top: 6px;">
+              <strong>BS in Information Technology</strong> — Focus on Web Application Development, Data Structures, and Applied Systems.
+            </p>
+            <h3 style="margin-top: 16px;">Educational Background</h3>
+            <ul class="clean-list" style="margin-top: 6px;">
+              <li>Senior High School (ICT Track) — Graduated with Honors</li>
+              <li>Self-paced &amp; project-based training in HTML5, CSS3, Vanilla JavaScript, and Python</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h2>Technical Skills</h2>
+            <div class="skill-tags" style="margin-top: 12px;">
+              <span class="tag">HTML5</span>
+              <span class="tag">CSS3 (Grid, Flexbox, Variables)</span>
+              <span class="tag">Vanilla JavaScript (ES6+)</span>
+              <span class="tag">Python</span>
+              <span class="tag">LocalStorage &amp; JSON/CSV Data</span>
+              <span class="tag">Responsive UI Design</span>
+            </div>
+
+            <h3 style="margin-top: 20px;">Achievements &amp; Milestones</h3>
+            <ul class="clean-list" style="margin-top: 8px;">
+              <li>Built an offline-first MyMoney Pro-inspired wallet &amp; budget system with zero backend cost.</li>
+              <li>Designed a semi-monthly restaurant attendance &amp; payroll calculator supporting overnight shifts and meal deductions.</li>
+            </ul>
+
+            <h3 style="margin-top: 18px;">Hobbies, Interests &amp; Career Goals</h3>
+            <p class="muted" style="margin-top: 6px;">
+              <strong>Interests:</strong> UI prototyping, automation scripts in Python, financial literacy tools, and coffee/culinary operations.
+              <br />
+              <strong>Career Goal:</strong> Grow as a front-end / full-stack web developer creating reliable, accessible software for small businesses and individuals.
+            </p>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

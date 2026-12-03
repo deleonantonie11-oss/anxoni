@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monthly Budget Tracker — Personal Hub & Finance System</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/budget.css" />
+</head>
+<body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">ALEX.DEV</div>
+          <div class="brand-sub">Portfolio &amp; Finance</div>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <a href="index.html" class="nav-link" data-nav="home">Home / Dashboard</a>
+        <a href="about.html" class="nav-link" data-nav="about">About Me</a>
+        <a href="portfolio.html" class="nav-link" data-nav="portfolio">Portfolio</a>
+        <a href="budget.html" class="nav-link active" data-nav="budget">Monthly Budget</a>
+        <a href="salary.html" class="nav-link" data-nav="salary">Salary Calculator</a>
+        <a href="contact.html" class="nav-link" data-nav="contact">Contact</a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="status-pill"><span class="status-dot"></span> Offline Ready</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggle" class="icon-btn mobile-only" type="button" aria-label="Toggle Menu">☰</button>
+          <span id="currentDate" class="date-badge"></span>
+        </div>
+        <div class="topbar-right">
+          <button id="themeToggle" class="btn btn-outline btn-sm" type="button">Light Mode</button>
+          <a href="about.html" class="profile-chip" title="View Profile">
+            <span class="avatar-mini">AR</span>
+            <span id="headerName">Alex Rivera</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <section class="card">
+          <div class="card-header-row">
+            <div>
+              <p class="eyebrow">MyMoney Pro Inspired</p>
+              <h1>Monthly Budget Tracker</h1>
+            </div>
+            <div class="inline-controls">
+              <label class="small-text muted" for="budgetMonthFilter">Month / Year:</label>
+              <input type="month" id="budgetMonthFilter" class="input" />
+            </div>
+          </div>
+
+          <div class="subtab-bar" id="budgetSubtabs">
+            <button class="subtab-btn active" data-subtab="overview">Dashboard</button>
+            <button class="subtab-btn" data-subtab="accounts">Accounts / Wallets</button>
+            <button class="subtab-btn" data-subtab="entries">Income &amp; Expenses</button>
+            <button class="subtab-btn" data-subtab="budgets">Monthly Budgets</button>
+            <button class="subtab-btn" data-subtab="history">Transaction History</button>
+            <button class="subtab-btn" data-subtab="reports">Reports &amp; Analysis</button>
+            <button class="subtab-btn" data-subtab="savings">Savings Goals</button>
+            <button class="subtab-btn" data-subtab="backup">Backup &amp; Data</button>
+          </div>
+        </section>
+
+        <!-- SUBTAB 1: OVERVIEW -->
+        <div id="subtab-overview" class="subtab-panel active">
+          <section class="kpi-grid">
+            <article class="card kpi-card">
+              <span class="kpi-label">Total Balance</span>
+              <strong id="bdTotalBalance" class="kpi-value">₱0.00</strong>
+            </article>
+            <article class="card kpi-card">
+              <span class="kpi-label">Total Income</span>
+              <strong id="bdTotalIncome" class="kpi-value positive">₱0.00</strong>
+            </article>
+            <article class="card kpi-card">
+              <span class="kpi-label">Total Expenses</span>
+              <strong id="bdTotalExpenses" class="kpi-value negative">₱0.00</strong>
+            </article>
+            <article class="card kpi-card">
+              <span class="kpi-label">Total Savings</span>
+              <strong id="bdTotalSavings" class="kpi-value accent">₱0.00</strong>
+            </article>
+            <article class="card kpi-card">
+              <span class="kpi-label">Monthly Budget</span>
+              <strong id="bdMonthlyBudget" class="kpi-value">₱0.00</strong>
+            </article>
+            <article class="card kpi-card">
+              <span class="kpi-label">Remaining Budget</span>
+              <strong id="bdRemainingBudget" class="kpi-value">₱0.00</strong>
+            </article>
+          </section>
+
+          <section class="two-col-grid">
+            <article class="card">
+              <h2>Income Overview</h2>
+              <div id="incomeOverviewBreakdown" class="stack-list"></div>
+            </article>
+            <article class="card">
+              <h2>Expense Overview</h2>
+              <div id="expenseOverviewBreakdown" class="stack-list"></div>
+            </article>
+          </section>
+
+          <section class="card">
+            <h2>Recent Transactions</h2>
+            <div id="overviewRecentTx" class="stack-list"></div>
+          </section>
+        </div>
+
+        <!-- SUBTAB 2: ACCOUNTS & TRANSFER -->
+        <div id="subtab-accounts" class="subtab-panel">
+          <section class="two-col-grid">
+            <article class="card">
+              <h2>Add / Edit Account</h2>
+              <form id="accountForm" class="form-grid">
+                <input type="hidden" id="editAccountId" />
+                <div class="form-group">
+                  <label for="accountNameInput">Account / Wallet Name</label>
+                  <input type="text" id="accountNameInput" class="input" placeholder="e.g., BPI Savings or Petty Cash" required />
+                </div>
+                <div class="form-group">
+                  <label for="accountBalanceInput">Opening / Current Balance (₱)</label>
+                  <input type="number" id="accountBalanceInput" class="input" step="0.01" min="0" value="0" required />
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary" id="saveAccountBtn">Save Account</button>
+                  <button type="button" class="btn btn-outline" id="cancelEditAccountBtn" style="display:none;">Cancel</button>
+                </div>
+              </form>
+            </article>
+
+            <article class="card">
+              <h2>Transfer Money Between Accounts</h2>
+              <p class="muted small-text" style="margin-bottom: 10px;">Transfers move funds between wallets without counting as new income or expenses.</p>
+              <form id="transferForm" class="form-grid">
+                <div class="two-col-grid">
+                  <div class="form-group">
+                    <label for="transferFrom">From Account</label>
+                    <select id="transferFrom" class="input" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="transferTo">To Account</label>
+                    <select id="transferTo" class="input" required></select>
+                  </div>
+                </div>
+                <div class="two-col-grid">
+                  <div class="form-group">
+                    <label for="transferAmount">Amount (₱)</label>
+                    <input type="number" id="transferAmount" class="input" step="0.01" min="0.01" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="transferDate">Date</label>
+                    <input type="date" id="transferDate" class="input" required />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="transferNote">Notes</label>
+                  <input type="text" id="transferNote" class="input" placeholder="Optional transfer note" />
+                </div>
+                <button type="submit" class="btn btn-primary">Execute Transfer</button>
+              </form>
+            </article>
+          </section>
+
+          <section class="card">
+            <div class="card-header-row">
+              <h2>Wallets &amp; Accounts</h2>
+              <strong id="combinedWalletBalance">Combined Balance: ₱0.00</strong>
+            </div>
+            <div id="accountsGrid" class="wallet-grid"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header-row">
+              <h2>Account Transaction History</h2>
+              <select id="accountHistorySelect" class="input" style="max-width: 240px;"></select>
+            </div>
+            <div id="accountHistoryList" class="stack-list"></div>
+          </section>
+        </div>
+
+        <!-- SUBTAB 3: INCOME & EXPENSE FORMS -->
+        <div id="subtab-entries" class="subtab-panel">
+          <section class="two-col-grid">
+            <article class="card">
+              <h2 id="incomeFormTitle">Add Income</h2>
+              <form id="incomeForm" class="form-grid">
+                <input type="hidden" id="editIncomeId" />
+                <div class="form-group">
+                  <label for="incomeSource">Income Source</label>
+                  <input type="text" id="incomeSource" class="input" placeholder="e.g., 1st Cutoff Payroll, Guest Tips" required />
+                </div>
+                <div class="two-col-grid">
+                  <div class="form-group">
+                    <label for="incomeCategory">Income Category</label>
+                    <select id="incomeCategory" class="input">
+                      <option value="Salary">Salary</option>
+                      <option value="Tips">Tips</option>
+                      <option value="Commission">Commission</option>
+                      <option value="Business Income">Business Income</option>
+                      <option value="Allowance">Allowance</option>
+                      <option value="Other Income">Other Income</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="incomeAccount">Account / Wallet</label>
+                    <select id="incomeAccount" class="input" required></select>
+                  </div>
+                </div>
+                <div class="two-col-grid">
+                  <div class="form-group">
+                    <label for="incomeAmount">Amount (₱)</label>
+                    <input type="number" id="incomeAmount" class="input" step="0.01" min="0.01" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="incomeDate">Date</label>
+                    <input type="date" id="incomeDate" class="input" required />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="incomeNotes">Description / Notes</label>
+                  <input type="text" id="incomeNotes" class="input" placeholder="Optional notes" />
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Save Income</button>
+                  <button type="button" class="btn btn-outline" id="cancelEditIncomeBtn" style="display:none;">Cancel</button>
+                </div>
+              </form>
+            </article>
+
+            <article class="card">
+              <h2 id="expenseFormTitle">Add Expense</h2>
+              <form id="expenseForm" class="form-grid">
+                <input type="hidden" id="editExpenseId" />
+                <div class="form-group">
+                  <label for="expenseCategory">Expense Category</label>
+                  <select id="expenseCategory" class="input"></select>
+                </div>
+                <div class="two-col-grid">
+                  <div class="form-group">
+                    <label for="expenseAccount">Payment Account</label>
+                    <select id="expenseAccount" class="input" required></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="expenseAmount">Amount (₱)</label>
+                    <input type="number" id="expenseAmount" class="input" step="0.01" min="0.01" required />
+                  </div>
+                </div>
+                <div class="two-col-grid">
+                  <div class="form-group">
+                    <label for="expenseDate">Date</label>
+                    <input type="date" id="expenseDate" class="input" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="expenseDescription">Description</label>
+                    <input type="text" id="expenseDescription" class="input" placeholder="e.g., Lunch, Commute fare" required />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="expenseNotes">Notes</label>
+                  <input type="text" id="expenseNotes" class="input" placeholder="Additional notes" />
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Save Expense</button>
+                  <button type="button" class="btn btn-outline" id="cancelEditExpenseBtn" style="display:none;">Cancel</button>
+                </div>
+              </form>
+
+              <hr class="divider" />
+              <h3>Custom Expense Categories</h3>
+              <div class="inline-controls" style="margin-top: 8px;">
+                <input type="text" id="newCustomCategoryInput" class="input" placeholder="New category name" />
+                <button type="button" id="addCustomCategoryBtn" class="btn btn-outline btn-sm">+ Add</button>
+              </div>
+              <div id="customCategoriesList" class="skill-tags" style="margin-top: 10px;"></div>
+            </article>
+          </section>
+
+          <section class="two-col-grid">
+            <article class="card">
+              <h2>Income History</h2>
+              <div id="incomeHistoryList" class="stack-list"></div>
+            </article>
+            <article class="card">
+              <h2>Expense History</h2>
+              <div id="expenseHistoryList" class="stack-list"></div>
+            </article>
+          </section>
+        </div>
+
+        <!-- SUBTAB 4: MONTHLY BUDGET PLANNING -->
+        <div id="subtab-budgets" class="subtab-panel">
+          <section class="card">
+            <h2>Overall Monthly Budget</h2>
+            <form id="overallBudgetForm" class="inline-controls" style="margin-top: 10px;">
+              <input type="number" id="overallBudgetInput" class="input" step="0.01" min="0" style="max-width: 220px;" required />
+              <button type="submit" class="btn btn-primary">Update Monthly Budget</button>
+            </form>
+            <div id="budgetAlertsBox" style="margin-top: 12px;"></div>
+          </section>
+
+          <section class="card">
+            <h2>Category Budget Limits &amp; Progress</h2>
+            <form id="categoryBudgetForm" class="inline-controls" style="margin: 12px 0;">
+              <select id="budgetCategorySelect" class="input" style="max-width: 220px;"></select>
+              <input type="number" id="categoryBudgetLimitInput" class="input" step="0.01" min="0" placeholder="Category limit (₱)" style="max-width: 200px;" required />
+              <button type="submit" class="btn btn-outline">Set Limit</button>
+            </form>
+            <div id="categoryBudgetsList" class="stack-list"></div>
+          </section>
+        </div>
+
+        <!-- SUBTAB 5: TRANSACTION HISTORY -->
+        <div id="subtab-history" class="subtab-panel">
+          <section class="card">
+            <h2>Filter &amp; Search Transactions</h2>
+            <div class="filter-grid" style="margin-top: 12px;">
+              <input type="text" id="txSearchInput" class="input" placeholder="Search description, category, or notes..." />
+              <select id="txTypeFilter" class="input">
+                <option value="all">All Types</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+                <option value="transfer">Transfer</option>
+              </select>
+              <select id="txAccountFilter" class="input"></select>
+              <select id="txCategoryFilter" class="input"></select>
+              <input type="date" id="txDateFilter" class="input" />
+              <select id="txSortOrder" class="input">
+                <option value="newest">Newest to Oldest</option>
+                <option value="oldest">Oldest to Newest</option>
+              </select>
+            </div>
+            <div id="filteredTransactionsList" class="stack-list" style="margin-top: 16px;"></div>
+          </section>
+        </div>
+
+        <!-- SUBTAB 6: REPORTS & ANALYSIS -->
+        <div id="subtab-reports" class="subtab-panel">
+          <section class="kpi-grid">
+            <article class="card kpi-card">
+              <span class="kpi-label">Daily Net (Today)</span>
+              <strong id="repDaily" class="kpi-value">₱0.00</strong>
+            </article>
+            <article class="card kpi-card">
+              <span class="kpi-label">Weekly Net (Last 7 Days)</span>
+              <strong id="repWeekly" class="kpi-value">₱0.00</strong>
+            </article>
+            <article class="card kpi-card">
+              <span class="kpi-label">Monthly Net (Selected Month)</span>
+              <strong id="repMonthly" class="kpi-value">₱0.00</strong>
+            </article>
+            <article class="card kpi-card">
+              <span class="kpi-label">Yearly Net (Current Year)</span>
+              <strong id="repYearly" class="kpi-value">₱0.00</strong>
+            </article>
+          </section>
+
+          <section class="two-col-grid">
+            <article class="card">
+              <h2>Income vs. Expenses</h2>
+              <canvas id="incomeExpenseChart" height="200"></canvas>
+            </article>
+            <article class="card">
+              <h2>Expense Breakdown by Category</h2>
+              <canvas id="categoryBreakdownChart" height="200"></canvas>
+            </article>
+          </section>
+
+          <section class="two-col-grid">
+            <article class="card">
+              <h2>Monthly Spending Trends</h2>
+              <canvas id="monthlyTrendChart" height="200"></canvas>
+            </article>
+            <article class="card">
+              <h2>Account Balances &amp; Savings Summary</h2>
+              <div id="reportsAccountSummary" class="stack-list"></div>
+            </article>
+          </section>
+        </div>
+
+        <!-- SUBTAB 7: SAVINGS GOALS -->
+        <div id="subtab-savings" class="subtab-panel">
+          <section class="two-col-grid">
+            <article class="card">
+              <h2>Create Savings Goal</h2>
+              <form id="goalForm" class="form-grid">
+                <div class="form-group">
+                  <label for="goalName">Goal Name</label>
+                  <input type="text" id="goalName" class="input" placeholder="e.g., Emergency Fund, Laptop Upgrade" required />
+                </div>
+                <div class="form-group">
+                  <label for="goalTarget">Target Amount (₱)</label>
+                  <input type="number" id="goalTarget" class="input" step="0.01" min="1" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Create Goal</button>
+              </form>
+            </article>
+
+            <article class="card">
+              <h2>Add Savings Contribution</h2>
+              <form id="contributionForm" class="form-grid">
+                <div class="form-group">
+                  <label for="contributionGoalSelect">Select Goal</label>
+                  <select id="contributionGoalSelect" class="input" required></select>
+                </div>
+                <div class="two-col-grid">
+                  <div class="form-group">
+                    <label for="contributionAmount">Contribution Amount (₱)</label>
+                    <input type="number" id="contributionAmount" class="input" step="0.01" min="0.01" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="contributionSourceAccount">Source Account</label>
+                    <select id="contributionSourceAccount" class="input"></select>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-outline">Add Contribution</button>
+              </form>
+            </article>
+          </section>
+
+          <section class="card">
+            <h2>Savings Goals Progress</h2>
+            <div id="savingsGoalsList" class="stack-list"></div>
+          </section>
+        </div>
+
+        <!-- SUBTAB 8: BACKUP & DATA -->
+        <div id="subtab-backup" class="subtab-panel">
+          <section class="card">
+            <h2>Backup &amp; Restore Records</h2>
+            <p class="muted small-text" style="margin-top: 6px;">All records are stored locally in your browser (LocalStorage) so everything works offline.</p>
+            <div class="quick-actions" style="margin-top: 16px;">
+              <button type="button" id="exportCsvBtn" class="btn btn-outline">Export Transactions (CSV)</button>
+              <button type="button" id="exportJsonBtn" class="btn btn-outline">Export Full Backup (JSON)</button>
+              <label class="btn btn-outline" style="cursor:pointer;">
+                Import JSON Backup
+                <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
+              </label>
+              <button type="button" id="resetDemoDataBtn" class="btn btn-danger-outline">Reset All Data</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/budget.js"></script>
+</body>
+</html>
