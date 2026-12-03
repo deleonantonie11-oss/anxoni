@@ -105,7 +105,7 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       const fresh = cloneDefault();
-      saveState(fresh);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
       return fresh;
     }
     const parsed = JSON.parse(raw);
@@ -168,3 +168,125 @@ function todayISO() {
 function currentMonthYM() {
   return todayISO().slice(0, 7);
 }
+
+/* ============================================================================
+   FIREBASE REALTIME DATABASE REST SYNC (100% GITHUB PAGES & BRAVE COMPATIBLE)
+   ============================================================================ */
+const FIREBASE_REST_URL =
+  "https://anxoni-3ddfb-default-rtdb.asia-southeast1.firebasedatabase.app/personal_finance_sync/antonie_anxoni_hub_2026.json";
+
+let isRemoteApplying = false;
+let lastKnownSyncStamp = 0;
+
+function normalizeSyncedState(parsed) {
+  const base = cloneDefault();
+  if (!parsed || typeof parsed !== "object") return base;
+  return {
+    ...base,
+    ...parsed,
+    profile: { ...base.profile, ...(parsed.profile || {}) },
+    accounts: Array.isArray(parsed.accounts) ? parsed.accounts : base.accounts,
+    customExpenseCategories: Array.isArray(parsed.customExpenseCategories) ? parsed.customExpenseCategories : [],
+    transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+    budgets: {
+      ...base.budgets,
+      ...(parsed.budgets || {}),
+      categories: { ...base.budgets.categories, ...((parsed.budgets && parsed.budgets.categories) || {}) }
+    },
+    savingsGoals: Array.isArray(parsed.savingsGoals) ? parsed.savingsGoals : [],
+    payroll: {
+      ...base.payroll,
+      ...(parsed.payroll || {}),
+      holidayRates: {
+        ...base.payroll.holidayRates,
+        ...((parsed.payroll && parsed.payroll.holidayRates) || {})
+      },
+      attendance: (parsed.payroll && parsed.payroll.attendance) || {},
+      savedPayrolls: (parsed.payroll && parsed.payroll.savedPayrolls) || []
+    },
+    messages: Array.isArray(parsed.messages) ? parsed.messages : []
+  };
+}
+
+function updateSyncStatusBadge(text, isOnline) {
+  const pill = document.querySelector(".status-pill");
+  if (!pill) return;
+  pill.innerHTML = `<span class="status-dot" style="background:${isOnline ? "var(--positive)" : "var(--warning)"};box-shadow:0 0 8px ${isOnline ? "var(--positive)" : "var(--warning)"};"></span> ${text}`;
+}
+
+async function pushStateToFirebase(state) {
+  if (isRemoteApplying) return;
+  try {
+    const cleanPayload = JSON.parse(JSON.stringify(state));
+    lastKnownSyncStamp = Date.now();
+    cleanPayload._lastSyncedAt = lastKnownSyncStamp;
+
+    const res = await fetch(FIREBASE_REST_URL, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cleanPayload)
+    });
+
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    updateSyncStatusBadge("Cloud Synced", true);
+  } catch (err) {
+    console.warn("Firebase REST push error:", err);
+    updateSyncStatusBadge("Offline (Local Saved)", false);
+  }
+}
+
+async function pullStateFromFirebase(isInitial = false) {
+  try {
+    const res = await fetch(FIREBASE_REST_URL + "?t=" + Date.now());
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const cloudVal = await res.json();
+
+    if (!cloudVal) {
+      if (isInitial && typeof appState !== "undefined") {
+        await pushStateToFirebase(appState);
+      } else {
+        updateSyncStatusBadge("Cloud Synced", true);
+      }
+      return;
+    }
+
+    const remoteStamp = Number(cloudVal._lastSyncedAt) || 0;
+    if (!isInitial && remoteStamp <= lastKnownSyncStamp) {
+      updateSyncStatusBadge("Cloud Synced", true);
+      return;
+    }
+
+    lastKnownSyncStamp = remoteStamp || Date.now();
+    const merged = normalizeSyncedState(cloudVal);
+    isRemoteApplying = true;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+
+    if (typeof appState !== "undefined") {
+      Object.assign(appState, merged);
+      if (typeof applyTheme === "function") applyTheme(appState.theme);
+      if (typeof renderHomeDashboard === "function") renderHomeDashboard();
+      if (typeof refreshBudgetModule === "function") refreshBudgetModule();
+      if (typeof renderCalendarAndSummary === "function") {
+        renderCalendarAndSummary();
+        if (typeof renderSavedPayrolls === "function") renderSavedPayrolls();
+      }
+    }
+
+    isRemoteApplying = false;
+    updateSyncStatusBadge("Cloud Synced", true);
+  } catch (err) {
+    console.warn("Firebase REST pull error:", err);
+    updateSyncStatusBadge("Offline Ready", false);
+  }
+}
+
+const _localSaveState = saveState;
+saveState = function (state) {
+  _localSaveState(state);
+  pushStateToFirebase(state);
+};
+
+window.addEventListener("DOMContentLoaded", () => {
+  pullStateFromFirebase(true);
+  setInterval(() => pullStateFromFirebase(false), 4000);
+});
