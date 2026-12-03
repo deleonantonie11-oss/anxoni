@@ -26,10 +26,72 @@ function applyTheme(theme) {
 }
 
 /* ============================================================================
-   CATEGORY 2: SHARED CHROME, DATE BADGE & MOBILE DRAWER
+   CATEGORY 2: SHARED CHROME, DATE BADGE & MOBILE DRAWER (100% CLICKABLE FIX)
    ============================================================================ */
+function applyMobileDrawerFix() {
+  const sidebar = document.getElementById("sidebar");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  if (!sidebar || !backdrop) return;
+
+  // Move sidebar to document.body so it escapes .app-shell stacking context
+  if (sidebar.parentElement !== document.body) {
+    document.body.appendChild(sidebar);
+  }
+
+  let styleTag = document.getElementById("mobileDrawerOverrideStyle");
+  if (!styleTag) {
+    styleTag = document.createElement("style");
+    styleTag.id = "mobileDrawerOverrideStyle";
+    styleTag.textContent = `
+      @media (max-width: 860px) {
+        .sidebar-backdrop {
+          display: none !important;
+          position: fixed !important;
+          inset: 0 !important;
+          background: rgba(2, 10, 23, 0.65) !important;
+          z-index: 9990 !important;
+        }
+        .sidebar-backdrop.open {
+          display: block !important;
+        }
+        #sidebar.sidebar {
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          bottom: 0 !important;
+          width: 265px !important;
+          max-width: 80vw !important;
+          height: 100dvh !important;
+          z-index: 10000 !important;
+          background: #071428 !important;
+          border-right: 1px solid #38bdf8 !important;
+          box-shadow: 12px 0 36px rgba(0, 0, 0, 0.7) !important;
+          transform: translateX(-105%) !important;
+          pointer-events: auto !important;
+          opacity: 1 !important;
+        }
+        [data-theme="light"] #sidebar.sidebar {
+          background: #f0f9ff !important;
+          border-right: 1px solid #0284c7 !important;
+        }
+        #sidebar.sidebar.open {
+          transform: translateX(0) !important;
+        }
+        #sidebar.sidebar .nav-link {
+          pointer-events: auto !important;
+          cursor: pointer !important;
+          position: relative !important;
+          z-index: 10001 !important;
+        }
+      }
+    `;
+    document.head.appendChild(styleTag);
+  }
+}
+
 function initSharedChrome() {
   applyTheme(appState.theme);
+  applyMobileDrawerFix();
 
   const dateEl = document.getElementById("currentDate");
   if (dateEl) {
@@ -61,12 +123,19 @@ function initSharedChrome() {
     backdrop?.classList.remove("open");
   };
 
-  document.getElementById("menuToggle")?.addEventListener("click", () => {
+  document.getElementById("menuToggle")?.addEventListener("click", (e) => {
+    e.stopPropagation();
     sidebar?.classList.toggle("open");
     backdrop?.classList.toggle("open");
   });
 
   backdrop?.addEventListener("click", closeDrawer);
+
+  sidebar?.querySelectorAll(".nav-link").forEach((link) => {
+    link.addEventListener("click", () => {
+      closeDrawer();
+    });
+  });
 }
 
 /* ============================================================================
@@ -303,7 +372,6 @@ function initMoneyCursorTrail() {
   const isDesktop = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   if (!isDesktop) return;
 
-  // Smooth glowing light-blue halo following the PC pointer
   const halo = document.createElement("div");
   halo.className = "cursor-glow-orb";
   halo.style.opacity = "0";
