@@ -3,17 +3,689 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portfolio — Personal Hub & Finance System</title>
+  <title>Portfolio — ANXONI Hub & Developer Showcase</title>
   <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* ==========================================================================
+       PORTFOLIO SHOWCASE STYLES (MATCHING REFERENCE DESIGN + ANXONI SIDEBAR)
+       ========================================================================== */
+    html {
+      scroll-behavior: smooth;
+    }
+
+    .pf-subnav {
+      position: sticky;
+      top: 66px;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .pf-subnav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .pf-subnav-links a {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 5px 2px;
+      border-bottom: 2px solid transparent;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .pf-subnav-links a:hover,
+    .pf-subnav-links a.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .pf-section {
+      padding: 36px 28px;
+      border-radius: 22px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pf-section-header {
+      text-align: center;
+      max-width: 660px;
+      margin: 0 auto 32px;
+    }
+
+    .pf-eyebrow {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .pf-heading {
+      font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+
+    .pf-heading span {
+      color: var(--accent);
+    }
+
+    .pf-subtitle {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      margin-top: 10px;
+    }
+
+    /* 1. HERO SECTION */
+    .pf-hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .pf-status-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .pf-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+    }
+
+    .pf-pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .pf-hero-hello {
+      font-size: 0.82rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .pf-hero-name {
+      font-size: clamp(2.4rem, 5vw, 3.8rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    .pf-hero-name .accent-name {
+      display: block;
+      color: var(--accent);
+    }
+
+    .pf-typing-line {
+      font-size: clamp(1.05rem, 2vw, 1.32rem);
+      font-weight: 700;
+      margin: 18px 0 12px;
+      min-height: 1.6em;
+    }
+
+    .pf-typing-word {
+      color: var(--accent);
+      border-right: 2px solid var(--accent);
+      padding-right: 4px;
+      animation: blinkCursor 0.85s step-end infinite;
+    }
+
+    @keyframes blinkCursor {
+      50% { border-color: transparent; }
+    }
+
+    .pf-hero-desc {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      max-width: 540px;
+      margin-bottom: 18px;
+    }
+
+    .pf-tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .pf-chip {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+    }
+
+    .pf-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .pf-social-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .pf-social-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .pf-social-btn:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Arch Portrait Frame */
+    .pf-portrait-stage {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .pf-orbit-ring {
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      border: 1px dashed var(--border-color);
+      pointer-events: none;
+    }
+
+    .pf-arch-frame {
+      width: 265px;
+      height: 330px;
+      border-radius: 140px 140px 24px 24px;
+      border: 2px solid var(--accent);
+      background: linear-gradient(160deg, var(--accent-soft), var(--bg-surface));
+      box-shadow: 0 18px 42px var(--accent-glow);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pf-arch-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pf-arch-placeholder {
+      text-align: center;
+      padding: 20px;
+    }
+
+    .pf-arch-initials {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+      font-weight: 900;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 10px 24px var(--accent-glow);
+    }
+
+    .pf-float-card {
+      position: absolute;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow);
+      z-index: 2;
+    }
+
+    .pf-float-top {
+      top: 48px;
+      left: 0;
+    }
+
+    .pf-float-bottom {
+      bottom: 42px;
+      right: 0;
+    }
+
+    .pf-float-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .pf-slide-counter {
+      position: absolute;
+      bottom: 12px;
+      right: 22px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+    }
+
+    /* 2. ABOUT SECTION */
+    .pf-about-grid {
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .pf-about-card-img {
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+      background: linear-gradient(145deg, var(--accent-soft), var(--bg-surface));
+      min-height: 320px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pf-about-card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .pf-about-badge-bar {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      background: rgba(4, 12, 24, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #f0f9ff;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .pf-stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      padding: 18px 0;
+      margin: 18px 0;
+      border-top: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .pf-stat-num {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .pf-stat-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .pf-milestone-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    /* 3. EDUCATION TIMELINE */
+    .pf-timeline {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: relative;
+    }
+
+    .pf-edu-item {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .pf-edu-num {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--bg-surface);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .pf-edu-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 18px 20px;
+    }
+
+    /* 4. SKILLS & TECHNOLOGIES */
+    .pf-skills-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .pf-skill-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 22px;
+    }
+
+    .pf-skill-bar-item {
+      margin-top: 16px;
+    }
+
+    .pf-skill-bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    /* 5. FEATURED PROJECTS (01 / 03 CARDS) */
+    .pf-projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 18px;
+    }
+
+    .pf-proj-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .pf-proj-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .pf-proj-banner {
+      height: 155px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(6, 182, 212, 0.14), var(--bg-card-solid));
+      border-bottom: 1px solid var(--border-color);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .pf-proj-index {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(4, 12, 24, 0.82);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 8px;
+    }
+
+    .pf-proj-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    /* 6. CERTIFICATES & GITHUB BANNER */
+    .pf-cert-box {
+      max-width: 720px;
+      margin: 0 auto 24px;
+      padding: 20px 22px;
+      border-radius: 16px;
+      border: 1px dashed var(--border-color);
+      background: var(--bg-surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .pf-github-banner {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 26px 28px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--accent-soft), var(--bg-surface));
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .pf-gh-circle {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 1px solid var(--accent);
+      background: var(--bg-card-solid);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    /* 7. INTERACTIVE FAQ ("Ask about...") */
+    .pf-faq-list {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pf-faq-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .pf-faq-q {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      padding: 15px 18px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .pf-faq-a {
+      display: none;
+      padding: 0 18px 16px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .pf-faq-item.open .pf-faq-a {
+      display: block;
+    }
+
+    /* 8. CONTACT SPLIT SECTION */
+    .pf-contact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .pf-contact-links {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .pf-contact-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pf-contact-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 860px) {
+      .pf-hero-grid,
+      .pf-about-grid,
+      .pf-contact-grid {
+        grid-template-columns: 1fr;
+      }
+      .pf-section {
+        padding: 24px 16px;
+      }
+      .pf-subnav {
+        top: 60px;
+        padding: 10px 12px;
+      }
+      .pf-arch-frame {
+        width: 230px;
+        height: 290px;
+      }
+    }
+  </style>
 </head>
 <body>
   <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
   <div class="app-shell">
+    <!-- KEPT INTACT: ANXONI SIDEBAR NAVIGATION -->
     <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
       <div class="brand">
         <span class="brand-dot"></span>
         <div>
-          <div class="brand-title">ALEX.DEV</div>
+          <div class="brand-title">ANXONI</div>
           <div class="brand-sub">Portfolio &amp; Finance</div>
         </div>
       </div>
@@ -26,7 +698,7 @@
         <a href="contact.html" class="nav-link" data-nav="contact">Contact</a>
       </nav>
       <div class="sidebar-footer">
-        <span class="status-pill"><span class="status-dot"></span> Offline Ready</span>
+        <span class="status-pill"><span class="status-dot"></span> Cloud Synced</span>
       </div>
     </aside>
 
@@ -38,61 +710,537 @@
         </div>
         <div class="topbar-right">
           <button id="themeToggle" class="btn btn-outline btn-sm" type="button">Light Mode</button>
-          <a href="about.html" class="profile-chip" title="View Profile">
-            <span class="avatar-mini">AR</span>
-            <span id="headerName">Alex Rivera</span>
+          <a href="about.html" class="profile-chip" title="Edit Profile">
+            <span class="avatar-mini">AD</span>
+            <span id="headerName">Antonie De Leon</span>
           </a>
         </div>
       </header>
 
       <main class="content-area">
-        <section class="card">
-          <div class="card-header-row">
+        <!-- PORTFOLIO SECTION SUB-NAVBAR -->
+        <nav class="pf-subnav" aria-label="Portfolio Sections">
+          <div class="pf-subnav-links">
+            <a href="#pf-home" class="active">Home</a>
+            <a href="#pf-about">About</a>
+            <a href="#pf-education">Education</a>
+            <a href="#pf-skills">Skills</a>
+            <a href="#pf-projects">Projects</a>
+            <a href="#pf-certificates">Certificates</a>
+            <a href="#pf-github">GitHub</a>
+            <a href="#pf-contact">Contact</a>
+          </div>
+          <button type="button" id="openPortfolioEditorBtn" class="btn btn-outline btn-sm">✏️ Edit Portfolio</button>
+        </nav>
+
+        <!-- ================================================================
+             SECTION 1: HERO (#pf-home)
+             ================================================================ -->
+        <section id="pf-home" class="pf-section">
+          <div class="pf-hero-grid">
             <div>
-              <p class="eyebrow">Portfolio</p>
-              <h1>Projects, Experience &amp; Technical Stack</h1>
+              <div class="pf-status-pills">
+                <!-- EDIT HERE: Course & Organization badges -->
+                <span class="pf-pill"><span class="pf-pill-dot"></span> <span id="pfBadge1">FIRST-YEAR COLLEGE STUDENT</span></span>
+                <span class="pf-pill"><span class="pf-pill-dot"></span> <span id="pfBadge2">WEB &amp; SYSTEM BUILDER</span></span>
+              </div>
+
+              <p class="pf-hero-hello">HELLO, I'M</p>
+              <h1 class="pf-hero-name">
+                <!-- EDIT HERE: Your First & Last Name -->
+                <span id="pfFirstName">Antonie</span>
+                <span id="pfLastName" class="accent-name">De Leon</span>
+              </h1>
+
+              <div class="pf-typing-line">
+                I build useful things with <span id="pfTypingWord" class="pf-typing-word">web applications</span>
+              </div>
+
+              <!-- EDIT HERE: Short Hero Intro -->
+              <p id="pfHeroBio" class="pf-hero-desc">
+                A student developer interested in web development, cloud-synced personal finance systems, and building practical tools that solve everyday problems.
+              </p>
+
+              <div class="pf-tag-row">
+                <span class="pf-chip">Web Development</span>
+                <span class="pf-chip">System Development</span>
+                <span class="pf-chip">Always Learning</span>
+              </div>
+
+              <div class="pf-cta-row">
+                <a href="#pf-projects" class="btn btn-primary">Explore my work ↗</a>
+                <a href="about.html" class="btn btn-outline">View Resume / Bio ↓</a>
+              </div>
+
+              <div class="pf-social-row">
+                <!-- EDIT HERE: Replace href="#" with your real social profile links -->
+                <a href="https://github.com/deleonantonie11-oss" target="_blank" rel="noopener" class="pf-social-btn" title="GitHub">GH</a>
+                <a href="#pf-contact" class="pf-social-btn" title="Facebook">f</a>
+                <a href="#pf-contact" class="pf-social-btn" title="Instagram">IG</a>
+                <a href="mailto:deleonantonie11@gmail.com" class="pf-social-btn" title="Email">@</a>
+              </div>
             </div>
-            <div class="filter-group" id="projectFilterGroup">
-              <button class="btn btn-primary btn-sm" data-filter="All">All</button>
-              <button class="btn btn-outline btn-sm" data-filter="HTML">HTML</button>
-              <button class="btn btn-outline btn-sm" data-filter="CSS">CSS</button>
-              <button class="btn btn-outline btn-sm" data-filter="JavaScript">JavaScript</button>
-              <button class="btn btn-outline btn-sm" data-filter="Python">Python</button>
+
+            <!-- Right Side Arch Portrait Frame -->
+            <div class="pf-portrait-stage">
+              <div class="pf-orbit-ring"></div>
+
+              <div class="pf-float-card pf-float-top">
+                <div class="pf-float-icon">⌘</div>
+                <div>
+                  <strong style="font-size:0.82rem;display:block;">Build</strong>
+                  <span class="muted" style="font-size:0.72rem;">Learn by doing</span>
+                </div>
+              </div>
+
+              <div class="pf-arch-frame">
+                <!-- EDIT HERE: To use your own photo, put photo.jpg in your folder and replace this placeholder div with:
+                     <img src="photo.jpg" alt="My Portrait" /> -->
+                <img id="pfPortraitImg" src="" alt="Portrait" style="display:none;" />
+                <div id="pfPortraitPlaceholder" class="pf-arch-placeholder">
+                  <div id="pfArchInitials" class="pf-arch-initials">AD</div>
+                  <strong id="pfArchNameLabel" style="display:block;font-size:0.95rem;">Antonie De Leon</strong>
+                  <span class="muted small-text">Developer Portfolio</span>
+                </div>
+              </div>
+
+              <div class="pf-float-card pf-float-bottom">
+                <div class="pf-float-icon">✦</div>
+                <div>
+                  <strong style="font-size:0.82rem;display:block;">Keep improving</strong>
+                  <span class="muted" style="font-size:0.72rem;">One project at a time</span>
+                </div>
+              </div>
+
+              <span class="pf-slide-counter">01 / 09</span>
             </div>
           </div>
         </section>
 
-        <section id="portfolioGrid" class="portfolio-grid"></section>
+        <!-- ================================================================
+             SECTION 2: ABOUT (#pf-about)
+             ================================================================ -->
+        <section id="pf-about" class="pf-section">
+          <div class="pf-section-header">
+            <span class="pf-eyebrow">A Little Introduction</span>
+            <h2 class="pf-heading">More than just <span>code.</span></h2>
+          </div>
 
-        <section class="two-col-grid">
-          <article class="card">
-            <h2>Work Experience</h2>
-            <div class="timeline-item" style="margin-top: 12px;">
-              <strong>Shift &amp; Operations Staff — Restaurant / Food Service</strong>
-              <p class="muted small-text">Managed daily shift schedules, meal logs, cutoff attendance records, and accurate payroll reconciliation.</p>
+          <div class="pf-about-grid">
+            <div class="pf-about-card-img">
+              <img id="pfAboutImg" src="" alt="About Portrait" style="display:none;" />
+              <div id="pfAboutPlaceholder" class="pf-arch-placeholder">
+                <div id="pfAboutInitials" class="pf-arch-initials">AD</div>
+                <p class="muted small-text">Click "Edit Portfolio" above to add your photo URL</p>
+              </div>
+              <div class="pf-about-badge-bar">
+                <span style="color:var(--accent);font-weight:900;">AD</span>
+                <span>STUDENT · DEVELOPER · LEARNER</span>
+              </div>
             </div>
-            <div class="timeline-item" style="margin-top: 14px;">
-              <strong>Freelance / Student Web &amp; Script Builder</strong>
-              <p class="muted small-text">Created responsive dashboards, budget trackers, and Python utility scripts using clean modular code.</p>
-            </div>
-          </article>
 
-          <article class="card">
-            <h2>Achievements &amp; Awards</h2>
-            <ul class="clean-list" style="margin-top: 12px;">
-              <li><strong>Academic Distinction:</strong> Consistent honor roll recognition for web &amp; computing coursework.</li>
-              <li><strong>Practical Tooling:</strong> Delivered working personal finance and payroll utilities tailored to real shift workflows.</li>
-            </ul>
-            <h3 style="margin-top: 16px;">Core Languages</h3>
-            <div class="skill-tags" style="margin-top: 8px;">
-              <span class="tag">HTML</span>
-              <span class="tag">CSS</span>
-              <span class="tag">JavaScript</span>
-              <span class="tag">Python</span>
+            <div>
+              <!-- EDIT HERE: About Me Headline & Paragraphs -->
+              <h3 id="pfAboutHeadline" style="font-size:1.45rem;line-height:1.3;margin-bottom:12px;">
+                I'm Antonie, a student developer who enjoys turning ideas into working projects.
+              </h3>
+              <p id="pfAboutPara1" class="muted" style="margin-bottom:12px;">
+                I'm currently a first-year college student exploring how websites and cloud-connected systems work, especially applications that organize personal finances, shift attendance, and daily tasks.
+              </p>
+              <p id="pfAboutPara2" class="muted">
+                Through coursework and personal builds, I've gained hands-on experience working with HTML, CSS, Vanilla JavaScript, and Firebase Realtime Database. I continuously improve my skills by building clean, practical interfaces.
+              </p>
+
+              <div class="pf-stats-row">
+                <div>
+                  <div id="pfStat1Num" class="pf-stat-num">01st</div>
+                  <div class="pf-stat-label">Year Student</div>
+                </div>
+                <div>
+                  <div id="pfStat2Num" class="pf-stat-num">03</div>
+                  <div class="pf-stat-label">Featured Projects</div>
+                </div>
+                <div>
+                  <div class="pf-stat-num">∞</div>
+                  <div class="pf-stat-label">Room to Learn</div>
+                </div>
+              </div>
+
+              <div class="pf-milestone-box">
+                <span style="color:var(--accent);font-size:1.1rem;">✦</span>
+                <div>
+                  <span class="pf-eyebrow" style="margin-bottom:2px;">Project Milestone</span>
+                  <strong style="display:block;font-size:0.95rem;">Created the ANXONI Finance &amp; Payroll System</strong>
+                  <span class="muted small-text">A cloud-synced web application for multi-wallet budgeting and semi-monthly shift payroll tracking.</span>
+                </div>
+              </div>
             </div>
-          </article>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 3: EDUCATION (#pf-education)
+             ================================================================ -->
+        <section id="pf-education" class="pf-section">
+          <div class="pf-section-header">
+            <span class="pf-eyebrow">The Learning Journey</span>
+            <h2 class="pf-heading">My <span>education.</span></h2>
+            <p class="pf-subtitle">The academic experiences that continue to shape my foundation in technology.</p>
+          </div>
+
+          <div class="pf-timeline">
+            <!-- EDIT HERE: Current School -->
+            <div class="pf-edu-item">
+              <div class="pf-edu-num">01</div>
+              <div class="pf-edu-card">
+                <div class="card-header-row" style="margin-bottom:6px;">
+                  <span class="pf-eyebrow" style="margin:0;">Current Education</span>
+                  <span class="pf-eyebrow" style="margin:0;" id="pfEdu1Year">1ST YEAR · 2026</span>
+                </div>
+                <h3 id="pfEdu1School">College / University Name</h3>
+                <p id="pfEdu1Course" style="font-weight:600;margin:4px 0;">Bachelor of Science in Information Technology / Computer Science</p>
+                <p class="muted small-text">Building foundations in programming, problem-solving, and modern web systems.</p>
+              </div>
+            </div>
+
+            <!-- EDIT HERE: Previous School -->
+            <div class="pf-edu-item">
+              <div class="pf-edu-num">02</div>
+              <div class="pf-edu-card">
+                <div class="card-header-row" style="margin-bottom:6px;">
+                  <span class="pf-eyebrow" style="margin:0;">Previous Education</span>
+                  <span class="pf-eyebrow" style="margin:0;" id="pfEdu2Year">2026</span>
+                </div>
+                <h3 id="pfEdu2School">Senior High School</h3>
+                <p id="pfEdu2Course" style="font-weight:600;margin:4px 0;">ICT / STEM Strand</p>
+                <p class="muted small-text">Recognitions: Consistent Academic Achiever &amp; Web Project Builder.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 4: SKILLS & TECHNOLOGIES (#pf-skills)
+             ================================================================ -->
+        <section id="pf-skills" class="pf-section">
+          <div class="pf-section-header">
+            <span class="pf-eyebrow">My Toolkit</span>
+            <h2 class="pf-heading">Skills &amp; <span>technologies.</span></h2>
+            <p class="pf-subtitle">Technologies I've used in coursework and personal projects. Skill levels grow with continuous practice.</p>
+          </div>
+
+          <div class="pf-skills-grid">
+            <div class="pf-skill-panel">
+              <h3><span style="color:var(--accent);font-size:0.85rem;">01</span> Development skills</h3>
+
+              <div class="pf-skill-bar-item">
+                <div class="pf-skill-bar-head"><span>HTML5 &amp; Semantic Structure</span><span class="accent">85%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:85%;"></div></div>
+              </div>
+
+              <div class="pf-skill-bar-item">
+                <div class="pf-skill-bar-head"><span>CSS3 (Grid, Flexbox, Responsive UI)</span><span class="accent">80%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:80%;"></div></div>
+              </div>
+
+              <div class="pf-skill-bar-item">
+                <div class="pf-skill-bar-head"><span>JavaScript (ES6+, DOM, REST API)</span><span class="accent">70%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:70%;"></div></div>
+              </div>
+
+              <div class="pf-skill-bar-item">
+                <div class="pf-skill-bar-head"><span>Firebase Realtime Database</span><span class="accent">65%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:65%;"></div></div>
+              </div>
+            </div>
+
+            <div class="pf-skill-panel" style="display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+              <div>
+                <h3><span style="color:var(--accent);font-size:0.85rem;">02</span> Tools &amp; focus areas</h3>
+                <div class="skill-tags" style="margin-top:16px;">
+                  <span class="tag">GitHub &amp; Pages</span>
+                  <span class="tag">VS Code</span>
+                  <span class="tag">Firebase</span>
+                  <span class="tag">LocalStorage &amp; JSON</span>
+                  <span class="tag">Responsive Design</span>
+                  <span class="tag">UI/UX Prototyping</span>
+                  <span class="tag">Problem Solving</span>
+                </div>
+              </div>
+
+              <div class="pf-milestone-box">
+                <span style="color:var(--accent);font-size:1.1rem;">✦</span>
+                <div>
+                  <strong style="display:block;font-size:0.9rem;">Currently focused on</strong>
+                  <span class="muted small-text">Improving JavaScript architecture, cloud database sync, and building complete full-stack web applications.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 5: PROJECTS (#pf-projects)
+             ================================================================ -->
+        <section id="pf-projects" class="pf-section">
+          <div class="pf-section-header">
+            <span class="pf-eyebrow">Selected Work</span>
+            <h2 class="pf-heading">Projects I've <span>built.</span></h2>
+            <p class="pf-subtitle">A few projects that demonstrate what I've been learning and creating.</p>
+          </div>
+
+          <div class="pf-projects-grid">
+            <!-- Project 01 / 03 -->
+            <article class="pf-proj-card">
+              <div class="pf-proj-banner">
+                <span class="pf-proj-index">01 / 03</span>
+                <span>ANXONI Finance &amp; Payroll Hub</span>
+              </div>
+              <div class="pf-proj-body">
+                <div class="skill-tags">
+                  <span class="tag">HTML / CSS</span>
+                  <span class="tag">JavaScript</span>
+                  <span class="tag">Firebase</span>
+                </div>
+                <h3>ANXONI Finance &amp; Payroll System</h3>
+                <p class="muted small-text">A cloud-synced web system for managing multi-wallet budgets, expenses, semi-monthly shift attendance, and printable payslips.</p>
+                <a href="budget.html" class="link-accent" style="margin-top:auto;">Open live system ↗</a>
+              </div>
+            </article>
+
+            <!-- Project 02 / 03 -->
+            <article class="pf-proj-card">
+              <div class="pf-proj-banner">
+                <span class="pf-proj-index">02 / 03</span>
+                <span>Personal Developer Portfolio</span>
+              </div>
+              <div class="pf-proj-body">
+                <div class="skill-tags">
+                  <span class="tag">HTML</span>
+                  <span class="tag">CSS</span>
+                  <span class="tag">JavaScript</span>
+                </div>
+                <h3>Personal Portfolio</h3>
+                <p class="muted small-text">A responsive dark/light mode developer website presenting my background, education, skills, and interactive project showcase.</p>
+                <a href="#pf-home" class="link-accent" style="margin-top:auto;">Explore showcase ↗</a>
+              </div>
+            </article>
+
+            <!-- Project 03 / 03 -->
+            <article class="pf-proj-card">
+              <div class="pf-proj-banner">
+                <span class="pf-proj-index">03 / 03</span>
+                <span>Semi-Monthly Attendance Engine</span>
+              </div>
+              <div class="pf-proj-body">
+                <div class="skill-tags">
+                  <span class="tag">JavaScript</span>
+                  <span class="tag">Payroll Logic</span>
+                  <span class="tag">Print PDF</span>
+                </div>
+                <h3>Shift &amp; Cutoff Calculator</h3>
+                <p class="muted small-text">Automated 1st–15th and 16th–End cutoff tracker with overnight shift support, meal deductions, overtime, and holiday differentials.</p>
+                <a href="salary.html" class="link-accent" style="margin-top:auto;">Open calculator ↗</a>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 6: CERTIFICATES & GITHUB (#pf-certificates & #pf-github)
+             ================================================================ -->
+        <section id="pf-certificates" class="pf-section">
+          <div class="pf-section-header">
+            <span class="pf-eyebrow">Credentials &amp; Milestones</span>
+            <h2 class="pf-heading">Certificates &amp; <span>achievements.</span></h2>
+            <p class="pf-subtitle">A space for verified certificates, training, and academic recognitions.</p>
+          </div>
+
+          <div class="pf-cert-box">
+            <div style="display:flex;align-items:center;gap:14px;">
+              <div class="pf-float-icon">✦</div>
+              <div>
+                <strong style="display:block;">More milestones to come.</strong>
+                <span class="muted small-text">Certificates and training records will be added here as they are completed.</span>
+              </div>
+            </div>
+            <span class="pf-pill">IN PROGRESS</span>
+          </div>
+
+          <div id="pf-github" class="pf-github-banner">
+            <div class="pf-gh-circle">GH</div>
+            <div style="flex:1;min-width:220px;">
+              <span class="pf-eyebrow">Code &amp; Collaboration</span>
+              <h3 style="font-size:1.5rem;margin-bottom:6px;">Explore my work on <span class="accent">GitHub.</span></h3>
+              <p class="muted small-text" style="margin-bottom:14px;">Visit my GitHub profile to explore repositories, source code, and the projects I'm working on.</p>
+              <a id="pfGithubLinkBtn" href="https://github.com/deleonantonie11-oss" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Visit GitHub profile ↗</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 7: INTERACTIVE FAQ ("Ask about...")
+             ================================================================ -->
+        <section class="pf-section">
+          <div class="pf-section-header">
+            <span class="pf-eyebrow">A Quick Introduction</span>
+            <h2 class="pf-heading">Ask about <span id="pfFaqNameSpan">Antonie.</span></h2>
+            <p class="pf-subtitle">Choose a question to learn more about my background, skills, and projects.</p>
+          </div>
+
+          <div class="pf-faq-list" id="pfFaqList">
+            <div class="pf-faq-item open">
+              <button type="button" class="pf-faq-q">What technologies do you focus on right now? <span>+</span></button>
+              <div class="pf-faq-a">I focus on HTML5, CSS3, Vanilla JavaScript, GitHub Pages deployment, and Firebase Realtime Database for building fast, cross-device web apps.</div>
+            </div>
+            <div class="pf-faq-item">
+              <button type="button" class="pf-faq-q">What is your favorite project so far? <span>+</span></button>
+              <div class="pf-faq-a">The ANXONI Personal Finance &amp; Payroll Hub — it syncs multi-wallet budgets and semi-monthly shift attendance in real time across PC and mobile.</div>
+            </div>
+            <div class="pf-faq-item">
+              <button type="button" class="pf-faq-q">Are you open to collaborations or freelance web projects? <span>+</span></button>
+              <div class="pf-faq-a">Yes! Feel free to send a message using the contact form below or connect with me via GitHub and email.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             SECTION 8: CONTACT (#pf-contact)
+             ================================================================ -->
+        <section id="pf-contact" class="pf-section">
+          <div class="pf-contact-grid">
+            <div>
+              <span class="pf-eyebrow">Have a Project or Question?</span>
+              <h2 class="pf-heading" style="margin-bottom:12px;">Let's start a <span>conversation.</span></h2>
+              <p class="muted">I'm open to learning opportunities, collaboration, and conversations about web and system development.</p>
+
+              <div class="pf-contact-links">
+                <div class="pf-contact-item">
+                  <div class="pf-contact-icon">@</div>
+                  <div>
+                    <span class="pf-eyebrow" style="margin:0;">Email</span>
+                    <div id="pfContactEmailText" style="font-weight:700;">deleonantonie11@gmail.com</div>
+                  </div>
+                </div>
+
+                <div class="pf-contact-item">
+                  <div class="pf-contact-icon">GH</div>
+                  <div>
+                    <span class="pf-eyebrow" style="margin:0;">GitHub</span>
+                    <div id="pfContactGhText" style="font-weight:700;">github.com/deleonantonie11-oss</div>
+                  </div>
+                </div>
+
+                <div class="pf-contact-item">
+                  <div class="pf-contact-icon">f</div>
+                  <div>
+                    <span class="pf-eyebrow" style="margin:0;">Facebook</span>
+                    <div id="pfContactFbText" style="font-weight:700;">Antonie De Leon</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pf-skill-panel">
+              <span class="pf-eyebrow">01 — Say Hello</span>
+              <h3 style="margin-bottom:14px;">Send a message</h3>
+              <form id="pfQuickContactForm" class="form-grid">
+                <div class="form-group">
+                  <label for="pfMsgName">Your name</label>
+                  <input type="text" id="pfMsgName" class="input" placeholder="Enter your name" required />
+                </div>
+                <div class="form-group">
+                  <label for="pfMsgEmail">Email address</label>
+                  <input type="email" id="pfMsgEmail" class="input" placeholder="you@example.com" required />
+                </div>
+                <div class="form-group">
+                  <label for="pfMsgSubject">Subject</label>
+                  <input type="text" id="pfMsgSubject" class="input" placeholder="What would you like to discuss?" required />
+                </div>
+                <div class="form-group">
+                  <label for="pfMsgBody">Message</label>
+                  <textarea id="pfMsgBody" class="input" rows="4" placeholder="Write your message..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Send Message ↗</button>
+              </form>
+            </div>
+          </div>
         </section>
       </main>
+    </div>
+  </div>
+
+  <!-- QUICK PORTFOLIO CUSTOMIZER MODAL (SYNCED TO FIREBASE) -->
+  <div id="pfEditorModal" style="display:none;position:fixed;inset:0;background:rgba(2,10,23,0.75);backdrop-filter:blur(4px);z-index:11000;align-items:center;justify-content:center;padding:16px;">
+    <div class="card" style="width:100%;max-width:520px;max-height:90vh;overflow-y:auto;">
+      <div class="card-header-row" style="margin-bottom:12px;">
+        <h2>Customize Portfolio Details</h2>
+        <button type="button" id="closePfEditorBtn" class="icon-btn">✕</button>
+      </div>
+      <form id="pfEditorForm" class="form-grid">
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label>First Name</label>
+            <input type="text" id="edFirstName" class="input" required />
+          </div>
+          <div class="form-group">
+            <label>Last Name</label>
+            <input type="text" id="edLastName" class="input" required />
+          </div>
+        </div>
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label>Top Badge 1</label>
+            <input type="text" id="edBadge1" class="input" />
+          </div>
+          <div class="form-group">
+            <label>Top Badge 2</label>
+            <input type="text" id="edBadge2" class="input" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Hero Bio</label>
+          <textarea id="edHeroBio" class="input" rows="2"></textarea>
+        </div>
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label>Current School</label>
+            <input type="text" id="edSchool1" class="input" />
+          </div>
+          <div class="form-group">
+            <label>Course / Program</label>
+            <input type="text" id="edCourse1" class="input" />
+          </div>
+        </div>
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label>Previous School (SHS)</label>
+            <input type="text" id="edSchool2" class="input" />
+          </div>
+          <div class="form-group">
+            <label>Strand</label>
+            <input type="text" id="edCourse2" class="input" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Portrait Photo URL (Optional — e.g., photo.jpg or image link)</label>
+          <input type="text" id="edPhotoUrl" class="input" placeholder="Leave blank to use monogram avatar" />
+        </div>
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label>Email Display</label>
+            <input type="text" id="edEmail" class="input" />
+          </div>
+          <div class="form-group">
+            <label>GitHub Username</label>
+            <input type="text" id="edGithub" class="input" />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save &amp; Sync Portfolio</button>
+          <button type="button" id="cancelPfEditorBtn" class="btn btn-outline">Cancel</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -100,5 +1248,156 @@
 
   <script src="js/storage.js"></script>
   <script src="js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      // 1. Typing animation in Hero
+      const words = ["web applications", "cloud-synced systems", "responsive interfaces", "payroll calculators"];
+      let wIdx = 0;
+      let cIdx = words[0].length;
+      let deleting = true;
+      const typingEl = document.getElementById("pfTypingWord");
+
+      if (typingEl) {
+        setInterval(() => {
+          const current = words[wIdx];
+          if (deleting) {
+            cIdx--;
+            typingEl.textContent = current.slice(0, Math.max(0, cIdx));
+            if (cIdx <= 0) {
+              deleting = false;
+              wIdx = (wIdx + 1) % words.length;
+            }
+          } else {
+            cIdx++;
+            typingEl.textContent = current.slice(0, cIdx);
+            if (cIdx >= current.length) {
+              deleting = true;
+            }
+          }
+        }, 120);
+      }
+
+      // 2. FAQ Accordion toggle
+      document.getElementById("pfFaqList")?.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pf-faq-q");
+        if (!btn) return;
+        btn.parentElement.classList.toggle("open");
+      });
+
+      // 3. Apply saved portfolio custom details from appState (synced via Firebase)
+      function renderCustomPortfolioData() {
+        const d = appState.portfolioDetails || {};
+        const first = d.firstName || "Antonie";
+        const last = d.lastName || "De Leon";
+        const full = `${first} ${last}`.trim();
+        const initials = (first[0] || "A").toUpperCase() + (last[0] || "D").toUpperCase();
+
+        const set = (id, val) => {
+          const el = document.getElementById(id);
+          if (el && val) el.textContent = val;
+        };
+
+        set("pfFirstName", first);
+        set("pfLastName", last);
+        set("pfBadge1", d.badge1 || "FIRST-YEAR COLLEGE STUDENT");
+        set("pfBadge2", d.badge2 || "WEB & SYSTEM BUILDER");
+        set("pfHeroBio", d.heroBio);
+        set("pfArchInitials", initials);
+        set("pfArchNameLabel", full);
+        set("pfAboutInitials", initials);
+        set("pfAboutHeadline", `I'm ${first}, a student developer who enjoys turning ideas into working projects.`);
+        set("pfEdu1School", d.school1 || "College / University Name");
+        set("pfEdu1Course", d.course1 || "Bachelor of Science in Information Technology");
+        set("pfEdu2School", d.school2 || "Senior High School");
+        set("pfEdu2Course", d.course2 || "ICT / STEM Strand");
+        set("pfFaqNameSpan", `${first}.`);
+        set("pfContactEmailText", d.email || "deleonantonie11@gmail.com");
+        set("pfContactFbText", full);
+
+        const ghUser = d.github || "deleonantonie11-oss";
+        set("pfContactGhText", `github.com/${ghUser}`);
+        const ghBtn = document.getElementById("pfGithubLinkBtn");
+        if (ghBtn) ghBtn.href = `https://github.com/${ghUser}`;
+
+        const photoUrl = (d.photoUrl || "").trim();
+        const heroImg = document.getElementById("pfPortraitImg");
+        const heroPh = document.getElementById("pfPortraitPlaceholder");
+        const aboutImg = document.getElementById("pfAboutImg");
+        const aboutPh = document.getElementById("pfAboutPlaceholder");
+
+        if (photoUrl) {
+          if (heroImg && heroPh) { heroImg.src = photoUrl; heroImg.style.display = "block"; heroPh.style.display = "none"; }
+          if (aboutImg && aboutPh) { aboutImg.src = photoUrl; aboutImg.style.display = "block"; aboutPh.style.display = "none"; }
+        } else {
+          if (heroImg && heroPh) { heroImg.style.display = "none"; heroPh.style.display = "block"; }
+          if (aboutImg && aboutPh) { aboutImg.style.display = "none"; aboutPh.style.display = "block"; }
+        }
+      }
+
+      renderCustomPortfolioData();
+
+      // 4. Portfolio Customizer Modal
+      const modal = document.getElementById("pfEditorModal");
+      document.getElementById("openPortfolioEditorBtn")?.addEventListener("click", () => {
+        const d = appState.portfolioDetails || {};
+        document.getElementById("edFirstName").value = d.firstName || "Antonie";
+        document.getElementById("edLastName").value = d.lastName || "De Leon";
+        document.getElementById("edBadge1").value = d.badge1 || "FIRST-YEAR COLLEGE STUDENT";
+        document.getElementById("edBadge2").value = d.badge2 || "WEB & SYSTEM BUILDER";
+        document.getElementById("edHeroBio").value =
+          d.heroBio || "A student developer interested in web development, cloud-synced personal finance systems, and building practical tools that solve everyday problems.";
+        document.getElementById("edSchool1").value = d.school1 || "College / University Name";
+        document.getElementById("edCourse1").value = d.course1 || "Bachelor of Science in Information Technology";
+        document.getElementById("edSchool2").value = d.school2 || "Senior High School";
+        document.getElementById("edCourse2").value = d.course2 || "ICT / STEM Strand";
+        document.getElementById("edPhotoUrl").value = d.photoUrl || "";
+        document.getElementById("edEmail").value = d.email || "deleonantonie11@gmail.com";
+        document.getElementById("edGithub").value = d.github || "deleonantonie11-oss";
+        modal.style.display = "flex";
+      });
+
+      const closeModal = () => { modal.style.display = "none"; };
+      document.getElementById("closePfEditorBtn")?.addEventListener("click", closeModal);
+      document.getElementById("cancelPfEditorBtn")?.addEventListener("click", closeModal);
+
+      document.getElementById("pfEditorForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        appState.portfolioDetails = {
+          firstName: document.getElementById("edFirstName").value.trim(),
+          lastName: document.getElementById("edLastName").value.trim(),
+          badge1: document.getElementById("edBadge1").value.trim(),
+          badge2: document.getElementById("edBadge2").value.trim(),
+          heroBio: document.getElementById("edHeroBio").value.trim(),
+          school1: document.getElementById("edSchool1").value.trim(),
+          course1: document.getElementById("edCourse1").value.trim(),
+          school2: document.getElementById("edSchool2").value.trim(),
+          course2: document.getElementById("edCourse2").value.trim(),
+          photoUrl: document.getElementById("edPhotoUrl").value.trim(),
+          email: document.getElementById("edEmail").value.trim(),
+          github: document.getElementById("edGithub").value.trim()
+        };
+        saveState(appState);
+        renderCustomPortfolioData();
+        closeModal();
+        showToast("Portfolio updated & synced!");
+      });
+
+      // 5. Contact Form in Portfolio
+      document.getElementById("pfQuickContactForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const sender = document.getElementById("pfMsgName").value.trim();
+        const email = document.getElementById("pfMsgEmail").value.trim();
+        const subject = document.getElementById("pfMsgSubject").value.trim();
+        const message = document.getElementById("pfMsgBody").value.trim();
+        if (!sender || !email || !message) return;
+
+        appState.messages = appState.messages || [];
+        appState.messages.push({ id: Date.now(), sender, email, message: `[${subject}] ${message}`, date: todayISO() });
+        saveState(appState);
+        e.target.reset();
+        showToast("Message saved & synced!");
+      });
+    });
+  </script>
 </body>
 </html>
