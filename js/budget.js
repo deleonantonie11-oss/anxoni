@@ -54,7 +54,7 @@ function populateCategorySelects() {
   if (customList) {
     const customs = appState.customExpenseCategories || [];
     customList.innerHTML = customs.length
-      ? customs.map((c) => `<span class="tag">${c} <button type="button" data-del-cat="${c}" style="border:none;background:none;color:var(--negative);cursor:pointer;font-weight:700;">×</button></span>`).join("")
+      ? customs.map((c) => `<span class="tag">${c} <button type="button" class="btn-delete-cat" data-del-cat="${c}" style="border:none;background:none;color:var(--negative);cursor:pointer;font-weight:700;">×</button></span>`).join("")
       : `<span class="muted small-text">No custom categories added.</span>`;
   }
 }
@@ -80,7 +80,7 @@ function renderBudgetOverview() {
   remEl.textContent = formatPeso(remaining);
   remEl.className = `kpi-value ${remaining < 0 ? "negative" : ""}`;
 
-  // Income overview (Salary vs Tips/Commission vs others)
+  // Income overview
   const incByCat = {};
   mTx.filter((t) => t.type === "income").forEach((t) => {
     const k = t.category || "Other Income";
@@ -114,7 +114,7 @@ function renderAccountsTab() {
       (acc) => `<div class="wallet-card">
         <div class="card-header-row">
           <strong>${acc.name}</strong>
-          <div class="inline-controls">
+          <div class="inline-controls" data-owner-only="true">
             <button type="button" class="btn btn-outline btn-sm" data-edit-acc="${acc.id}">Edit</button>
             <button type="button" class="btn btn-danger-outline btn-sm" data-del-acc="${acc.id}">Del</button>
           </div>
@@ -156,7 +156,7 @@ function formatTxRow(tx, withActions = true) {
     : getAccountName(tx.accountId);
 
   const actionsHtml = withActions
-    ? `<div class="inline-controls">
+    ? `<div class="inline-controls" data-owner-only="true">
         ${tx.type !== "transfer" ? `<button type="button" class="btn btn-outline btn-sm" data-edit-tx="${tx.id}">Edit</button>` : ""}
         <button type="button" class="btn btn-danger-outline btn-sm" data-del-tx="${tx.id}">Delete</button>
       </div>`
@@ -220,16 +220,26 @@ function renderBudgetsTab() {
   alertsEl.innerHTML = alerts.join("");
 
   const cats = getAllExpenseCategories(appState);
-  document.getElementById("categoryBudgetsList").innerHTML = cats
+  const hiddenCount = (appState.hiddenDefaultExpenseCategories || []).length;
+
+  const listHtml = cats
     .map((cat) => {
       const lim = Number(catLimits[cat]) || 0;
       const spent = catSpend[cat] || 0;
       const rem = lim - spent;
       const pct = lim > 0 ? Math.min(100, Math.round((spent / lim) * 100)) : 0;
+      const canDelete = cat !== "Others";
+      const deleteBtnHtml = canDelete
+        ? `<button type="button" class="btn btn-danger-outline btn-sm btn-delete-cat" data-del-exp-cat="${cat}" title="Delete ${cat} category">Delete</button>`
+        : "";
+
       return `<div class="list-row" style="flex-direction:column;align-items:stretch;">
-        <div class="card-header-row">
+        <div class="card-header-row" style="gap:8px;">
           <strong>${cat}</strong>
-          <span class="small-text muted">Spent: ${formatPeso(spent)} / Limit: ${formatPeso(lim)} · Rem: ${formatPeso(rem)} (${pct}%)</span>
+          <div class="inline-controls">
+            <span class="small-text muted">Spent: ${formatPeso(spent)} / Limit: ${formatPeso(lim)} · Rem: ${formatPeso(rem)} (${pct}%)</span>
+            ${deleteBtnHtml}
+          </div>
         </div>
         <div class="progress-track" style="margin-top:6px;">
           <div class="progress-fill" style="width:${pct}%;background:${pct >= 100 ? "var(--negative)" : pct >= 80 ? "var(--warning)" : "var(--accent)"}"></div>
@@ -237,6 +247,14 @@ function renderBudgetsTab() {
       </div>`;
     })
     .join("");
+
+  const restoreHtml = hiddenCount > 0
+    ? `<div style="margin-top:12px;text-align:right;" data-owner-only="true">
+        <button type="button" id="restoreDefaultCatsBtn" class="btn btn-outline btn-sm">↺ Restore Deleted Default Categories (${hiddenCount})</button>
+      </div>`
+    : "";
+
+  document.getElementById("categoryBudgetsList").innerHTML = listHtml + restoreHtml;
 }
 
 function renderFilteredTransactions() {
@@ -343,7 +361,10 @@ function renderSavingsTab() {
           return `<div class="list-row" style="flex-direction:column;align-items:stretch;">
             <div class="card-header-row">
               <strong>${g.name} ${done ? '<span class="badge-present">Completed</span>' : ""}</strong>
-              <span class="small-text muted">${formatPeso(saved)} / ${formatPeso(target)} · Rem: ${formatPeso(rem)} (${pct}%)</span>
+              <div class="inline-controls">
+                <span class="small-text muted">${formatPeso(saved)} / ${formatPeso(target)} · Rem: ${formatPeso(rem)} (${pct}%)</span>
+                <button type="button" class="btn btn-danger-outline btn-sm delete-btn" data-del-goal="${g.id}">Delete</button>
+              </div>
             </div>
             <div class="progress-track" style="margin-top:6px;">
               <div class="progress-fill" style="width:${pct}%;background:${done ? "var(--positive)" : "var(--accent)"}"></div>
@@ -360,6 +381,33 @@ function renderAllCharts() {
   }
 }
 
+function applyBudgetOwnerLock() {
+  // Mark all interactive edit/add forms in budget.html as owner-only
+  [
+    "accountForm",
+    "transferForm",
+    "incomeForm",
+    "expenseForm",
+    "overallBudgetForm",
+    "categoryBudgetForm",
+    "goalForm",
+    "contributionForm"
+  ].forEach((formId) => {
+    const form = document.getElementById(formId);
+    if (form) {
+      const card = form.closest(".card");
+      if (card) card.setAttribute("data-owner-only", "true");
+      else form.setAttribute("data-owner-only", "true");
+    }
+  });
+
+  const customCatInput = document.getElementById("newCustomCategoryInput");
+  if (customCatInput) {
+    const parent = customCatInput.closest(".form-group") || customCatInput.parentElement;
+    if (parent) parent.setAttribute("data-owner-only", "true");
+  }
+}
+
 function refreshBudgetModule() {
   populateAccountSelects();
   populateCategorySelects();
@@ -370,7 +418,16 @@ function refreshBudgetModule() {
   renderFilteredTransactions();
   renderReportsTab();
   renderSavingsTab();
+  applyBudgetOwnerLock();
   if (typeof renderHomeDashboard === "function") renderHomeDashboard();
+}
+
+function guardOwnerAction() {
+  if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) {
+    showToast("View-Only Mode: Please login as Owner to edit.");
+    return false;
+  }
+  return true;
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -382,6 +439,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const el = document.getElementById(id);
     if (el && !el.value) el.value = todayISO();
   });
+
+  applyBudgetOwnerLock();
 
   // Subtabs
   document.getElementById("budgetSubtabs")?.addEventListener("click", (e) => {
@@ -416,6 +475,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Add/Edit Account
   document.getElementById("accountForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!guardOwnerAction()) return;
     const editId = document.getElementById("editAccountId").value;
     const name = document.getElementById("accountNameInput").value.trim();
     const balance = Number(document.getElementById("accountBalanceInput").value);
@@ -449,6 +509,9 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("accountsGrid")?.addEventListener("click", (e) => {
     const editId = e.target.dataset.editAcc;
     const delId = e.target.dataset.delAcc;
+    if (!editId && !delId) return;
+    if (!guardOwnerAction()) return;
+
     if (editId) {
       const acc = appState.accounts.find((a) => a.id === editId);
       if (!acc) return;
@@ -471,6 +534,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Transfer
   document.getElementById("transferForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!guardOwnerAction()) return;
     const fromId = document.getElementById("transferFrom").value;
     const toId = document.getElementById("transferTo").value;
     const amount = Number(document.getElementById("transferAmount").value);
@@ -515,6 +579,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Income Form
   document.getElementById("incomeForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!guardOwnerAction()) return;
     const editId = document.getElementById("editIncomeId").value;
     const source = document.getElementById("incomeSource").value.trim();
     const category = document.getElementById("incomeCategory").value;
@@ -574,6 +639,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Expense Form
   document.getElementById("expenseForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!guardOwnerAction()) return;
     const editId = document.getElementById("editExpenseId").value;
     const category = document.getElementById("expenseCategory").value;
     const accountId = document.getElementById("expenseAccount").value;
@@ -630,31 +696,58 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Custom Categories
   document.getElementById("addCustomCategoryBtn")?.addEventListener("click", () => {
+    if (!guardOwnerAction()) return;
     const inp = document.getElementById("newCustomCategoryInput");
     const name = inp.value.trim();
     if (!name) return;
     appState.customExpenseCategories = appState.customExpenseCategories || [];
+    appState.hiddenDefaultExpenseCategories = (appState.hiddenDefaultExpenseCategories || []).filter((c) => c !== name);
     if (!getAllExpenseCategories(appState).includes(name)) {
       appState.customExpenseCategories.push(name);
-      saveState(appState);
-      inp.value = "";
-      refreshBudgetModule();
-      showToast("Custom category added.");
     }
+    saveState(appState);
+    inp.value = "";
+    refreshBudgetModule();
+    showToast(`Category "${name}" added.`);
   });
 
   document.getElementById("customCategoriesList")?.addEventListener("click", (e) => {
     const delCat = e.target.dataset.delCat;
-    if (!delCat) return;
-    appState.customExpenseCategories = (appState.customExpenseCategories || []).filter((c) => c !== delCat);
+    if (!delCat || !guardOwnerAction()) return;
+    deleteExpenseCategory(appState, delCat);
     saveState(appState);
     refreshBudgetModule();
+    showToast(`Category "${delCat}" deleted.`);
+  });
+
+  // Delete / Restore Expense Category from Category Budgets List
+  document.getElementById("categoryBudgetsList")?.addEventListener("click", (e) => {
+    const delCat = e.target.dataset.delExpCat;
+    if (delCat) {
+      if (!guardOwnerAction()) return;
+      if (!confirm(`Delete "${delCat}" expense category and remove its budget limit?`)) return;
+      deleteExpenseCategory(appState, delCat);
+      saveState(appState);
+      refreshBudgetModule();
+      showToast(`Deleted "${delCat}" category.`);
+      return;
+    }
+
+    if (e.target.id === "restoreDefaultCatsBtn") {
+      if (!guardOwnerAction()) return;
+      appState.hiddenDefaultExpenseCategories = [];
+      saveState(appState);
+      refreshBudgetModule();
+      showToast("Default expense categories restored.");
+    }
   });
 
   // Edit / Delete Transaction delegation
   document.addEventListener("click", (e) => {
     const editId = e.target.dataset.editTx;
     const delId = e.target.dataset.delTx;
+    if (!editId && !delId) return;
+    if (!guardOwnerAction()) return;
 
     if (editId) {
       const tx = appState.transactions.find((t) => String(t.id) === String(editId));
@@ -694,6 +787,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Budgets
   document.getElementById("overallBudgetForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!guardOwnerAction()) return;
     const val = Number(document.getElementById("overallBudgetInput").value);
     if (!Number.isFinite(val) || val < 0) return;
     appState.budgets.overall = val;
@@ -704,6 +798,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("categoryBudgetForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!guardOwnerAction()) return;
     const cat = document.getElementById("budgetCategorySelect").value;
     const lim = Number(document.getElementById("categoryBudgetLimitInput").value);
     if (!cat || !Number.isFinite(lim) || lim < 0) return;
@@ -723,6 +818,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Savings Goals
   document.getElementById("goalForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!guardOwnerAction()) return;
     const name = document.getElementById("goalName").value.trim();
     const target = Number(document.getElementById("goalTarget").value);
     if (!name || !isValidAmount(target)) return;
@@ -733,8 +829,19 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshBudgetModule();
   });
 
+  document.getElementById("savingsGoalsList")?.addEventListener("click", (e) => {
+    const delGoalId = e.target.dataset.delGoal;
+    if (!delGoalId || !guardOwnerAction()) return;
+    if (!confirm("Delete this savings goal?")) return;
+    appState.savingsGoals = (appState.savingsGoals || []).filter((g) => g.id !== delGoalId);
+    saveState(appState);
+    showToast("Savings goal deleted.");
+    refreshBudgetModule();
+  });
+
   document.getElementById("contributionForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!guardOwnerAction()) return;
     const goalId = document.getElementById("contributionGoalSelect").value;
     const amt = Number(document.getElementById("contributionAmount").value);
     const srcId = document.getElementById("contributionSourceAccount").value;
@@ -755,74 +862,15 @@ document.addEventListener("DOMContentLoaded", () => {
         toAccountId: "acc-savings",
         amount: amt,
         date: todayISO(),
-        description: `Savings: ${goal.name}`,
+        description: `Goal: ${goal.name}`,
         notes: ""
       });
     }
 
     saveState(appState);
-    document.getElementById("contributionAmount").value = "";
-    showToast("Savings contribution added.");
+    e.target.reset();
+    showToast(`Added ${formatPeso(amt)} to ${goal.name}.`);
     refreshBudgetModule();
-  });
-
-  // Backup CSV / JSON
-  document.getElementById("exportCsvBtn")?.addEventListener("click", () => {
-    const rows = [["ID", "Date", "Type", "Category", "Description", "Amount", "Account"]];
-    appState.transactions.forEach((t) => {
-      rows.push([
-        t.id,
-        t.date || "",
-        t.type,
-        t.category || "",
-        `"${(t.description || "").replace(/"/g, '""')}"`,
-        t.amount,
-        getAccountName(t.accountId)
-      ]);
-    });
-    const blob = new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `transactions-${todayISO()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  });
-
-  document.getElementById("exportJsonBtn")?.addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `finance-backup-${todayISO()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  });
-
-  document.getElementById("importJsonInput")?.addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const imported = JSON.parse(String(reader.result));
-        if (!imported || !Array.isArray(imported.accounts) || !Array.isArray(imported.transactions)) {
-          showToast("Invalid backup JSON structure.");
-          return;
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(imported));
-        window.location.reload();
-      } catch {
-        showToast("Could not parse JSON file.");
-      }
-    };
-    reader.readAsText(file);
-  });
-
-  document.getElementById("resetDemoDataBtn")?.addEventListener("click", () => {
-    if (!confirm("Reset all wallets, transactions, budgets, and payroll records?")) return;
-    localStorage.removeItem(STORAGE_KEY);
-    window.location.reload();
   });
 
   refreshBudgetModule();
