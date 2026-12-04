@@ -54,6 +54,38 @@ function computeDailyWorkHours(rec) {
   return Number((diff / 60).toFixed(2));
 }
 
+function guardSalaryOwnerAction() {
+  if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) {
+    showToast("View-Only Mode: Please login as Owner to edit payroll.");
+    return false;
+  }
+  return true;
+}
+
+function applySalaryOwnerLock() {
+  // Hide interactive editing cards/buttons in salary.html when in Public View-Only mode
+  ["payrollSettingsForm", "attendanceForm"].forEach((formId) => {
+    const form = document.getElementById(formId);
+    if (form) {
+      const card = form.closest(".card");
+      if (card) card.setAttribute("data-owner-only", "true");
+      else form.setAttribute("data-owner-only", "true");
+    }
+  });
+
+  ["loadSamplePayrollBtn", "deleteAttendanceBtn", "savePayrollBtn"].forEach((btnId) => {
+    const btn = document.getElementById(btnId);
+    if (btn) btn.setAttribute("data-owner-only", "true");
+  });
+
+  // Lock deduction & earnings adjustment inputs for public viewers
+  const adjInput = document.getElementById("addEarningsInput");
+  if (adjInput) {
+    const adjCard = adjInput.closest(".card");
+    if (adjCard) adjCard.setAttribute("data-owner-only", "true");
+  }
+}
+
 function populatePayrollSettingsForm() {
   const p = appState.payroll;
   const hourly = (Number(p.dailyRate) || 645) / (Number(p.regularHoursRef) || 8);
@@ -234,7 +266,6 @@ function renderCalendarAndSummary() {
     <div class="list-row"><span>Net Pay</span><strong class="accent">${formatPeso(netPay)}</strong></div>
   `;
 
-  // Combined monthly net pay across saved records in this month
   const monthSaved = (appState.payroll.savedPayrolls || []).filter((r) => (r.periodLabel || "").startsWith(payrollYM));
   const combinedMonthNet = monthSaved.reduce((s, r) => s + (Number(r.netPay) || 0), 0);
   document.getElementById("combinedMonthlySalaryText").textContent =
@@ -267,7 +298,10 @@ function renderSavedPayrolls() {
               <div><strong>${p.periodLabel}</strong></div>
               <div class="muted small-text">Release: ${p.relDate} · Hrs: ${Number(p.totalHours).toFixed(2)} · Meals: ${p.totalMeals}</div>
             </div>
-            <strong>${formatPeso(p.netPay)}</strong>
+            <div class="inline-controls">
+              <strong>${formatPeso(p.netPay)}</strong>
+              <button type="button" class="btn btn-danger-outline btn-sm delete-btn" data-del-payroll="${p.id}">Delete</button>
+            </div>
           </div>`
         )
         .join("")
@@ -281,6 +315,7 @@ document.addEventListener("DOMContentLoaded", () => {
   monthEl.value = payrollYM;
   populatePayrollSettingsForm();
   renderCalendarAndSummary();
+  applySalaryOwnerLock();
 
   monthEl.addEventListener("change", () => {
     payrollYM = monthEl.value || currentMonthYM();
@@ -306,6 +341,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("payrollSettingsForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!guardSalaryOwnerAction()) return;
     appState.payroll.employeeName = document.getElementById("setEmployeeName").value.trim() || appState.profile.fullName;
     appState.payroll.dailyRate = Number(document.getElementById("setDailyRate").value) || 645;
     appState.payroll.regularHoursRef = Number(document.getElementById("setRegHours").value) || 8;
@@ -322,6 +358,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("loadSamplePayrollBtn")?.addEventListener("click", () => {
+    if (!guardSalaryOwnerAction()) return;
     document.getElementById("addEarningsInput").value = "0";
     document.getElementById("mealDedAdjInput").value = "1458.00";
     document.getElementById("mealDedAdjInput").dataset.manualOverride = "true";
@@ -344,6 +381,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("attendanceForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!guardSalaryOwnerAction()) return;
     const dStr = document.getElementById("attDate").value;
     if (!dStr) return;
     selectedDateStr = dStr;
@@ -371,6 +409,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("deleteAttendanceBtn")?.addEventListener("click", () => {
+    if (!guardSalaryOwnerAction()) return;
     if (!selectedDateStr || !appState.payroll.attendance[selectedDateStr]) return;
     if (!confirm(`Delete attendance record for ${selectedDateStr}?`)) return;
     delete appState.payroll.attendance[selectedDateStr];
@@ -390,6 +429,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("savePayrollBtn")?.addEventListener("click", () => {
+    if (!guardSalaryOwnerAction()) return;
     const summary = renderCalendarAndSummary();
     appState.payroll.savedPayrolls.push({
       id: Date.now(),
@@ -398,6 +438,18 @@ document.addEventListener("DOMContentLoaded", () => {
     saveState(appState);
     renderSavedPayrolls();
     showToast("Payroll record saved.");
+  });
+
+  document.getElementById("savedPayrollsList")?.addEventListener("click", (e) => {
+    const delId = e.target.dataset.delPayroll;
+    if (!delId || !guardSalaryOwnerAction()) return;
+    if (!confirm("Delete this saved payroll record?")) return;
+    appState.payroll.savedPayrolls = (appState.payroll.savedPayrolls || []).filter(
+      (p) => String(p.id) !== String(delId)
+    );
+    saveState(appState);
+    renderCalendarAndSummary();
+    showToast("Saved payroll record deleted.");
   });
 
   document.getElementById("printPayslipBtn")?.addEventListener("click", () => {
