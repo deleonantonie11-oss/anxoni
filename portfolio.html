@@ -64,6 +64,7 @@
       box-shadow: var(--shadow);
       position: relative;
       overflow: hidden;
+      scroll-margin-top: 132px;
     }
 
     .pf-section-header {
@@ -665,10 +666,40 @@
       }
       .pf-section {
         padding: 24px 16px;
+        scroll-margin-top: 118px;
       }
       .pf-subnav {
-        top: 60px;
-        padding: 10px 12px;
+        top: 58px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        flex-wrap: nowrap;
+        gap: 8px;
+      }
+      .pf-subnav-links {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 14px;
+        padding-bottom: 2px;
+        flex: 1;
+      }
+      .pf-subnav-links::-webkit-scrollbar {
+        display: none;
+      }
+      .pf-subnav-links a {
+        white-space: nowrap;
+        font-size: 0.72rem;
+        padding: 4px 2px;
+      }
+      #openPortfolioEditorBtn {
+        padding: 6px 9px;
+        font-size: 0;
+        flex-shrink: 0;
+      }
+      #openPortfolioEditorBtn::before {
+        content: "✏️";
+        font-size: 0.85rem;
       }
       .pf-arch-frame {
         width: 230px;
@@ -1277,14 +1308,36 @@
         }, 120);
       }
 
-      // 2. FAQ Accordion toggle
+      // 2. Highlight active subnav tab while scrolling
+      const navLinks = document.querySelectorAll(".pf-subnav-links a");
+      const sections = Array.from(navLinks)
+        .map((a) => document.querySelector(a.getAttribute("href")))
+        .filter(Boolean);
+
+      window.addEventListener("scroll", () => {
+        let currentId = "";
+        sections.forEach((sec) => {
+          if (window.scrollY >= sec.offsetTop - 160) {
+            currentId = "#" + sec.id;
+          }
+        });
+        navLinks.forEach((a) => {
+          const isMatch = a.getAttribute("href") === currentId;
+          a.classList.toggle("active", isMatch);
+          if (isMatch && window.innerWidth <= 860) {
+            a.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          }
+        });
+      });
+
+      // 3. FAQ Accordion toggle
       document.getElementById("pfFaqList")?.addEventListener("click", (e) => {
         const btn = e.target.closest(".pf-faq-q");
         if (!btn) return;
         btn.parentElement.classList.toggle("open");
       });
 
-      // 3. Apply saved portfolio custom details from appState (synced via Firebase)
+      // 4. Apply saved portfolio custom details from appState (synced via Firebase)
       function renderCustomPortfolioData() {
         const d = appState.portfolioDetails || {};
         const first = d.firstName || "Antonie";
@@ -1336,7 +1389,7 @@
 
       renderCustomPortfolioData();
 
-      // 4. Portfolio Customizer Modal
+      // 5. Portfolio Customizer Modal
       const modal = document.getElementById("pfEditorModal");
       document.getElementById("openPortfolioEditorBtn")?.addEventListener("click", () => {
         const d = appState.portfolioDetails || {};
@@ -1382,7 +1435,7 @@
         showToast("Portfolio updated & synced!");
       });
 
-      // 5. Contact Form in Portfolio
+      // 6. Contact Form in Portfolio
       document.getElementById("pfQuickContactForm")?.addEventListener("submit", (e) => {
         e.preventDefault();
         const sender = document.getElementById("pfMsgName").value.trim();
