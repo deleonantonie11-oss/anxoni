@@ -659,6 +659,10 @@
     }
 
     @media (max-width: 860px) {
+      html, body, .app-shell, .main-wrapper {
+        overflow-x: clip !important;
+        height: auto !important;
+      }
       .pf-hero-grid,
       .pf-about-grid,
       .pf-contact-grid {
@@ -666,10 +670,12 @@
       }
       .pf-section {
         padding: 24px 16px;
-        scroll-margin-top: 118px;
+        scroll-margin-top: 68px;
       }
       .pf-subnav {
-        top: 58px;
+        position: sticky;
+        top: 8px;
+        z-index: 20;
         padding: 8px 10px;
         border-radius: 12px;
         flex-wrap: nowrap;
@@ -1308,12 +1314,14 @@
         }, 120);
       }
 
-      // 2. Highlight active subnav tab while scrolling
+      // 2. Highlight active subnav tab while scrolling (mobile scroll-safe)
+      const navContainer = document.querySelector(".pf-subnav-links");
       const navLinks = document.querySelectorAll(".pf-subnav-links a");
       const sections = Array.from(navLinks)
         .map((a) => document.querySelector(a.getAttribute("href")))
         .filter(Boolean);
 
+      let lastActiveHref = "";
       window.addEventListener("scroll", () => {
         let currentId = "";
         sections.forEach((sec) => {
@@ -1321,14 +1329,18 @@
             currentId = "#" + sec.id;
           }
         });
+        if (!currentId || currentId === lastActiveHref) return;
+        lastActiveHref = currentId;
+
         navLinks.forEach((a) => {
           const isMatch = a.getAttribute("href") === currentId;
           a.classList.toggle("active", isMatch);
-          if (isMatch && window.innerWidth <= 860) {
-            a.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          if (isMatch && navContainer && window.innerWidth <= 860) {
+            const targetLeft = a.offsetLeft - navContainer.clientWidth / 2 + a.clientWidth / 2;
+            navContainer.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
           }
         });
-      });
+      }, { passive: true });
 
       // 3. FAQ Accordion toggle
       document.getElementById("pfFaqList")?.addEventListener("click", (e) => {
