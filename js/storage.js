@@ -56,8 +56,24 @@ const DEFAULT_PROJECTS = [
 const DEFAULT_STATE = {
   theme: "dark",
   profile: {
-    fullName: "Alex Rivera",
-    intro: "Full-stack enthusiast, web builder, and restaurant shift lead crafting practical tools for personal budgeting and semi-monthly payroll."
+    brandTitle: "ANXONI",
+    fullName: "Antonie De Leon",
+    subtitle: "Web Developer & Student Builder",
+    intro: "Full-stack enthusiast and web builder crafting practical tools for personal budgeting, semi-monthly payroll, and cloud sync."
+  },
+  portfolioDetails: {
+    firstName: "Antonie",
+    lastName: "De Leon",
+    badge1: "FIRST-YEAR COLLEGE STUDENT",
+    badge2: "WEB & SYSTEM BUILDER",
+    heroBio: "A student developer interested in web development, cloud-synced personal finance systems, and building practical tools that solve everyday problems.",
+    school1: "College / University Name",
+    course1: "Bachelor of Science in Information Technology",
+    school2: "Senior High School",
+    course2: "ICT / STEM Strand",
+    photoUrl: "",
+    email: "deleonantonie11@gmail.com",
+    github: "deleonantonie11-oss"
   },
   accounts: [
     { id: "acc-salary", name: "Salary Account", balance: 0 },
@@ -80,7 +96,7 @@ const DEFAULT_STATE = {
   },
   savingsGoals: [],
   payroll: {
-    employeeName: "Alex Rivera",
+    employeeName: "Antonie De Leon",
     dailyRate: 645,
     regularHoursRef: 8,
     mealDeductionPerMeal: 76.74,
@@ -100,6 +116,38 @@ function cloneDefault() {
   return JSON.parse(JSON.stringify(DEFAULT_STATE));
 }
 
+function normalizeSyncedState(parsed) {
+  const base = cloneDefault();
+  if (!parsed || typeof parsed !== "object") return base;
+  return {
+    ...base,
+    ...parsed,
+    profile: { ...base.profile, ...(parsed.profile || {}) },
+    portfolioDetails: { ...base.portfolioDetails, ...(parsed.portfolioDetails || {}) },
+    accounts: Array.isArray(parsed.accounts) ? parsed.accounts : base.accounts,
+    customExpenseCategories: Array.isArray(parsed.customExpenseCategories) ? parsed.customExpenseCategories : [],
+    transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+    budgets: {
+      ...base.budgets,
+      ...(parsed.budgets || {}),
+      categories: { ...base.budgets.categories, ...((parsed.budgets && parsed.budgets.categories) || {}) }
+    },
+    savingsGoals: Array.isArray(parsed.savingsGoals) ? parsed.savingsGoals : [],
+    payroll: {
+      ...base.payroll,
+      ...(parsed.payroll || {}),
+      holidayRates: {
+        ...base.payroll.holidayRates,
+        ...((parsed.payroll && parsed.payroll.holidayRates) || {})
+      },
+      attendance: (parsed.payroll && parsed.payroll.attendance) || {},
+      savedPayrolls: (parsed.payroll && parsed.payroll.savedPayrolls) || []
+    },
+    messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+    _lastSyncedAt: Number(parsed._lastSyncedAt) || 0
+  };
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -109,27 +157,7 @@ function loadState() {
       return fresh;
     }
     const parsed = JSON.parse(raw);
-    const base = cloneDefault();
-    return {
-      ...base,
-      ...parsed,
-      profile: { ...base.profile, ...(parsed.profile || {}) },
-      budgets: {
-        ...base.budgets,
-        ...(parsed.budgets || {}),
-        categories: { ...base.budgets.categories, ...((parsed.budgets && parsed.budgets.categories) || {}) }
-      },
-      payroll: {
-        ...base.payroll,
-        ...(parsed.payroll || {}),
-        holidayRates: {
-          ...base.payroll.holidayRates,
-          ...((parsed.payroll && parsed.payroll.holidayRates) || {})
-        },
-        attendance: (parsed.payroll && parsed.payroll.attendance) || {},
-        savedPayrolls: (parsed.payroll && parsed.payroll.savedPayrolls) || []
-      }
-    };
+    return normalizeSyncedState(parsed);
   } catch (err) {
     console.error("Storage load error:", err);
     return cloneDefault();
@@ -170,43 +198,24 @@ function currentMonthYM() {
 }
 
 /* ============================================================================
-   FIREBASE REALTIME DATABASE REST SYNC (100% GITHUB PAGES & BRAVE COMPATIBLE)
+   ANTI-OVERWRITE FIREBASE REALTIME DATABASE REST SYNC
    ============================================================================ */
 const FIREBASE_REST_URL =
   "https://anxoni-3ddfb-default-rtdb.asia-southeast1.firebasedatabase.app/personal_finance_sync/antonie_anxoni_hub_2026.json";
 
 let isRemoteApplying = false;
-let lastKnownSyncStamp = 0;
-
-function normalizeSyncedState(parsed) {
-  const base = cloneDefault();
-  if (!parsed || typeof parsed !== "object") return base;
-  return {
-    ...base,
-    ...parsed,
-    profile: { ...base.profile, ...(parsed.profile || {}) },
-    accounts: Array.isArray(parsed.accounts) ? parsed.accounts : base.accounts,
-    customExpenseCategories: Array.isArray(parsed.customExpenseCategories) ? parsed.customExpenseCategories : [],
-    transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-    budgets: {
-      ...base.budgets,
-      ...(parsed.budgets || {}),
-      categories: { ...base.budgets.categories, ...((parsed.budgets && parsed.budgets.categories) || {}) }
-    },
-    savingsGoals: Array.isArray(parsed.savingsGoals) ? parsed.savingsGoals : [],
-    payroll: {
-      ...base.payroll,
-      ...(parsed.payroll || {}),
-      holidayRates: {
-        ...base.payroll.holidayRates,
-        ...((parsed.payroll && parsed.payroll.holidayRates) || {})
-      },
-      attendance: (parsed.payroll && parsed.payroll.attendance) || {},
-      savedPayrolls: (parsed.payroll && parsed.payroll.savedPayrolls) || []
-    },
-    messages: Array.isArray(parsed.messages) ? parsed.messages : []
-  };
-}
+let isPushingToCloud = false;
+let suppressPullUntil = 0;
+let pushDebounceTimer = null;
+let lastKnownSyncStamp = (() => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return 0;
+    return Number(JSON.parse(raw)._lastSyncedAt) || 0;
+  } catch {
+    return 0;
+  }
+})();
 
 function updateSyncStatusBadge(text, isOnline) {
   const pill = document.querySelector(".status-pill");
@@ -214,32 +223,72 @@ function updateSyncStatusBadge(text, isOnline) {
   pill.innerHTML = `<span class="status-dot" style="background:${isOnline ? "var(--positive)" : "var(--warning)"};box-shadow:0 0 8px ${isOnline ? "var(--positive)" : "var(--warning)"};"></span> ${text}`;
 }
 
-async function pushStateToFirebase(state) {
-  if (isRemoteApplying) return;
-  try {
-    const cleanPayload = JSON.parse(JSON.stringify(state));
-    lastKnownSyncStamp = Date.now();
-    cleanPayload._lastSyncedAt = lastKnownSyncStamp;
-
-    const res = await fetch(FIREBASE_REST_URL, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(cleanPayload)
-    });
-
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    updateSyncStatusBadge("Cloud Synced", true);
-  } catch (err) {
-    console.warn("Firebase REST push error:", err);
-    updateSyncStatusBadge("Offline (Local Saved)", false);
+function refreshActivePageUI() {
+  if (typeof applyTheme === "function") {
+    isRemoteApplying = true;
+    applyTheme(appState.theme);
+    isRemoteApplying = false;
+  }
+  if (typeof renderProfileInfo === "function") renderProfileInfo();
+  if (typeof renderHomeDashboard === "function") renderHomeDashboard();
+  if (typeof refreshBudgetModule === "function") refreshBudgetModule();
+  if (typeof renderCalendarAndSummary === "function") {
+    renderCalendarAndSummary();
+    if (typeof renderSavedPayrolls === "function") renderSavedPayrolls();
   }
 }
 
+async function pushStateToFirebase(state) {
+  if (isRemoteApplying) return;
+
+  // Lock background pulls immediately so old cloud data cannot overwrite this save
+  const now = Date.now();
+  lastKnownSyncStamp = Math.max(now, lastKnownSyncStamp + 1);
+  suppressPullUntil = now + 8000;
+  state._lastSyncedAt = lastKnownSyncStamp;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+  clearTimeout(pushDebounceTimer);
+  pushDebounceTimer = setTimeout(async () => {
+    isPushingToCloud = true;
+    updateSyncStatusBadge("Syncing...", true);
+    try {
+      const cleanPayload = JSON.parse(JSON.stringify(state));
+      cleanPayload._lastSyncedAt = lastKnownSyncStamp;
+
+      const res = await fetch(FIREBASE_REST_URL, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(cleanPayload)
+      });
+
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      suppressPullUntil = Date.now() + 5000;
+      updateSyncStatusBadge("Cloud Synced", true);
+    } catch (err) {
+      console.warn("Firebase REST push error:", err);
+      updateSyncStatusBadge("Offline (Local Saved)", false);
+    } finally {
+      isPushingToCloud = false;
+    }
+  }, 350);
+}
+
 async function pullStateFromFirebase(isInitial = false) {
+  // Never overwrite local state while pushing or right after a save
+  if (isPushingToCloud || (!isInitial && Date.now() < suppressPullUntil)) {
+    return;
+  }
+
   try {
     const res = await fetch(FIREBASE_REST_URL + "?t=" + Date.now());
     if (!res.ok) throw new Error("HTTP " + res.status);
     const cloudVal = await res.json();
+
+    // Re-check lock in case user saved while fetch was in flight
+    if (isPushingToCloud || (!isInitial && Date.now() < suppressPullUntil)) {
+      return;
+    }
 
     if (!cloudVal) {
       if (isInitial && typeof appState !== "undefined") {
@@ -251,30 +300,32 @@ async function pullStateFromFirebase(isInitial = false) {
     }
 
     const remoteStamp = Number(cloudVal._lastSyncedAt) || 0;
-    if (!isInitial && remoteStamp <= lastKnownSyncStamp) {
+
+    // If local data is newer than cloud (e.g. saved offline or just before reload), push local to cloud
+    if (lastKnownSyncStamp > remoteStamp && typeof appState !== "undefined") {
+      await pushStateToFirebase(appState);
+      return;
+    }
+
+    if (remoteStamp <= lastKnownSyncStamp) {
       updateSyncStatusBadge("Cloud Synced", true);
       return;
     }
 
-    lastKnownSyncStamp = remoteStamp || Date.now();
+    lastKnownSyncStamp = remoteStamp;
     const merged = normalizeSyncedState(cloudVal);
     isRemoteApplying = true;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
 
     if (typeof appState !== "undefined") {
       Object.assign(appState, merged);
-      if (typeof applyTheme === "function") applyTheme(appState.theme);
-      if (typeof renderHomeDashboard === "function") renderHomeDashboard();
-      if (typeof refreshBudgetModule === "function") refreshBudgetModule();
-      if (typeof renderCalendarAndSummary === "function") {
-        renderCalendarAndSummary();
-        if (typeof renderSavedPayrolls === "function") renderSavedPayrolls();
-      }
+      refreshActivePageUI();
     }
 
     isRemoteApplying = false;
     updateSyncStatusBadge("Cloud Synced", true);
   } catch (err) {
+    isRemoteApplying = false;
     console.warn("Firebase REST pull error:", err);
     updateSyncStatusBadge("Offline Ready", false);
   }
@@ -288,5 +339,12 @@ saveState = function (state) {
 
 window.addEventListener("DOMContentLoaded", () => {
   pullStateFromFirebase(true);
-  setInterval(() => pullStateFromFirebase(false), 4000);
+  setInterval(() => pullStateFromFirebase(false), 6000);
+});
+
+// Sync immediately when switching back to the browser tab or app on phone
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    pullStateFromFirebase(false);
+  }
 });
