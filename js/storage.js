@@ -1,6 +1,6 @@
 const STORAGE_KEY = "personal_hub_finance_payroll_v1";
 const FIREBASE_API_KEY = "AIzaSyA2NHb03ibIdf_khr_eRJazIdABV1WPbKc";
-const OWNER_UID = "xID0UW0PYhaJpgh9rGXPSG5vduq2";
+const OWNER_UID = "MjEEVGHODRRJXDhm9PbqiYQdFDZ2";
 const AUTH_SESSION_KEY = "anxoni_owner_auth_v1";
 
 const DEFAULT_EXPENSE_CATEGORIES = [
