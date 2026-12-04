@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Semi-Monthly Salary Calculator — Personal Hub & Finance System</title>
+  <title>Semi-Monthly Salary Calculator — ANXONI Hub & Finance System</title>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/salary.css" />
 </head>
@@ -14,7 +14,7 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <div>
-          <div class="brand-title">ALEX.DEV</div>
+          <div class="brand-title">ANXONI</div>
           <div class="brand-sub">Portfolio &amp; Finance</div>
         </div>
       </div>
@@ -27,7 +27,7 @@
         <a href="contact.html" class="nav-link" data-nav="contact">Contact</a>
       </nav>
       <div class="sidebar-footer">
-        <span class="status-pill"><span class="status-dot"></span> Offline Ready</span>
+        <span class="status-pill"><span class="status-dot"></span> Cloud Synced</span>
       </div>
     </aside>
 
@@ -40,8 +40,8 @@
         <div class="topbar-right">
           <button id="themeToggle" class="btn btn-outline btn-sm" type="button">Light Mode</button>
           <a href="about.html" class="profile-chip" title="View Profile">
-            <span class="avatar-mini">AR</span>
-            <span id="headerName">Alex Rivera</span>
+            <span class="avatar-mini">AD</span>
+            <span id="headerName">Antonie De Leon</span>
           </a>
         </div>
       </header>
@@ -64,8 +64,8 @@
           </div>
         </section>
 
-        <!-- PAYROLL SETTINGS -->
-        <section class="card">
+        <!-- PAYROLL SETTINGS (OWNER ONLY) -->
+        <section class="card" data-owner-only="true">
           <h2>Payroll Settings &amp; Rates</h2>
           <form id="payrollSettingsForm" class="settings-grid" style="margin-top: 12px;">
             <div class="form-group">
@@ -122,7 +122,7 @@
             <div id="attendanceCalendarGrid" class="calendar-grid" style="margin-top: 12px;"></div>
           </article>
 
-          <article class="card">
+          <article class="card" data-owner-only="true">
             <h2 id="attEditorTitle">Daily Attendance Entry</h2>
             <form id="attendanceForm" class="form-grid" style="margin-top: 10px;">
               <div class="two-col-grid">
@@ -219,7 +219,7 @@
 
           <article class="card">
             <h2>Salary Computation</h2>
-            <form id="salaryCalcForm" class="form-grid" style="margin-top: 10px;">
+            <form id="salaryCalcForm" class="form-grid" style="margin-top: 10px;" data-owner-only="true">
               <div class="two-col-grid">
                 <div class="form-group">
                   <label for="addEarningsInput">Additional Earnings (₱)</label>
@@ -253,7 +253,7 @@
             <div class="payroll-breakdown" id="salaryBreakdownBox" style="margin-top: 14px;"></div>
 
             <div class="form-actions" style="margin-top: 14px;">
-              <button type="button" id="savePayrollBtn" class="btn btn-primary">Save Payroll Record</button>
+              <button type="button" id="savePayrollBtn" class="btn btn-primary" data-owner-only="true">Save Payroll Record</button>
               <button type="button" id="printPayslipBtn" class="btn btn-outline">Print / Save Payslip PDF</button>
             </div>
           </article>
@@ -265,7 +265,7 @@
             <div class="payslip-header">
               <div>
                 <p class="eyebrow">Official Shift Payslip</p>
-                <h2 id="slipEmployeeName">Alex Rivera</h2>
+                <h2 id="slipEmployeeName">Antonie De Leon</h2>
               </div>
               <span id="slipReleaseDate" class="date-badge">Release Date: —</span>
             </div>
