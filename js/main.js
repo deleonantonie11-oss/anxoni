@@ -20,20 +20,40 @@ function getInitials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+function updateTopbarFormatting() {
+  const isMobile = window.innerWidth <= 860;
+  const dateEl = document.getElementById("currentDate");
+  if (dateEl) {
+    dateEl.textContent = new Date().toLocaleDateString(
+      "en-PH",
+      isMobile
+        ? { month: "short", day: "numeric" }
+        : { weekday: "short", year: "numeric", month: "long", day: "numeric" }
+    );
+  }
+
+  const btn = document.getElementById("themeToggle");
+  if (btn) {
+    const mode = appState.theme === "light" ? "light" : "dark";
+    if (isMobile) {
+      btn.textContent = mode === "dark" ? "☀️" : "🌙";
+      btn.setAttribute("aria-label", mode === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode");
+    } else {
+      btn.textContent = mode === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+    }
+  }
+}
+
 function applyTheme(theme) {
   const mode = theme === "light" ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", mode);
   appState.theme = mode;
   saveState(appState);
-
-  const btn = document.getElementById("themeToggle");
-  if (btn) {
-    btn.textContent = mode === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
-  }
+  updateTopbarFormatting();
 }
 
 /* ============================================================================
-   CATEGORY 2: RESPONSIVE SIDEBAR PLACEMENT (PC STICKY LEFT / MOBILE DRAWER)
+   CATEGORY 2: RESPONSIVE SIDEBAR & MOBILE VIEWPORT LAYOUT FIX
    ============================================================================ */
 function syncResponsiveSidebarPlacement() {
   const appShell = document.querySelector(".app-shell");
@@ -76,6 +96,67 @@ function syncResponsiveSidebarPlacement() {
         }
       }
       @media (max-width: 860px) {
+        html, body, .app-shell, .main-wrapper {
+          width: 100% !important;
+          max-width: 100vw !important;
+          overflow-x: hidden !important;
+        }
+        .topbar {
+          width: 100% !important;
+          padding: 0 10px !important;
+          height: 58px !important;
+          gap: 6px !important;
+        }
+        .topbar-left, .topbar-right {
+          gap: 6px !important;
+        }
+        .date-badge {
+          font-size: 0.74rem !important;
+          padding: 5px 9px !important;
+          max-width: none !important;
+          overflow: visible !important;
+        }
+        #themeToggle {
+          padding: 6px 9px !important;
+          font-size: 0.85rem !important;
+        }
+        .profile-chip {
+          padding: 4px 9px 4px 4px !important;
+          font-size: 0.76rem !important;
+          max-width: 145px !important;
+        }
+        .profile-chip #headerName {
+          overflow: hidden !important;
+          text-overflow: ellipsis !important;
+          white-space: nowrap !important;
+        }
+        .content-area {
+          width: 100% !important;
+          max-width: 100% !important;
+          padding: 12px !important;
+          gap: 12px !important;
+        }
+        .card, .hero-card, .dashboard-split, .two-col-grid {
+          width: 100% !important;
+          max-width: 100% !important;
+          min-width: 0 !important;
+        }
+        .dashboard-split, .two-col-grid {
+          grid-template-columns: 1fr !important;
+        }
+        .kpi-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 10px !important;
+        }
+        canvas {
+          width: 100% !important;
+          max-width: 100% !important;
+          display: block !important;
+        }
+        .list-row {
+          flex-wrap: wrap !important;
+          gap: 6px !important;
+        }
         .sidebar-backdrop {
           display: none !important;
           position: fixed !important;
@@ -125,10 +206,10 @@ function syncResponsiveSidebarPlacement() {
    ============================================================================ */
 function renderProfileInfo() {
   const p = appState.profile || {};
-  const fullName = p.fullName || "Alex Rivera";
-  const brandTitle = p.brandTitle || "ALEX.DEV";
-  const subtitle = p.subtitle || "Web Developer & Restaurant Shift Operations Lead — Cuenca, Batangas, Philippines";
-  const intro = p.intro || "Full-stack enthusiast, web builder, and restaurant shift lead crafting practical tools for personal budgeting and semi-monthly payroll.";
+  const fullName = p.fullName || "Antonie De Leon";
+  const brandTitle = p.brandTitle || "ANXONI";
+  const subtitle = p.subtitle || "Web Developer & Student Builder";
+  const intro = p.intro || "Full-stack enthusiast and web builder crafting practical tools for personal budgeting, semi-monthly payroll, and cloud sync.";
   const initials = getInitials(fullName);
 
   document.querySelectorAll("#headerName, #heroName, #aboutFullName").forEach((el) => {
@@ -151,7 +232,6 @@ function renderProfileInfo() {
 }
 
 function initEditProfileFeature() {
-  // Inject Edit Profile Modal so it works on every page
   if (!document.getElementById("editProfileModal")) {
     const modal = document.createElement("div");
     modal.id = "editProfileModal";
@@ -166,7 +246,7 @@ function initEditProfileFeature() {
         <form id="editProfileForm" class="form-grid">
           <div class="form-group">
             <label for="profBrandInput">Brand / Sidebar Title</label>
-            <input type="text" id="profBrandInput" class="input" placeholder="e.g., ANXONI.DEV" required />
+            <input type="text" id="profBrandInput" class="input" placeholder="e.g., ANXONI" required />
           </div>
           <div class="form-group">
             <label for="profNameInput">Full Name</label>
@@ -191,10 +271,9 @@ function initEditProfileFeature() {
 
     const openModal = () => {
       const p = appState.profile || {};
-      document.getElementById("profBrandInput").value = p.brandTitle || "ALEX.DEV";
-      document.getElementById("profNameInput").value = p.fullName || "Alex Rivera";
-      document.getElementById("profSubtitleInput").value =
-        p.subtitle || "Web Developer & Restaurant Shift Operations Lead — Cuenca, Batangas, Philippines";
+      document.getElementById("profBrandInput").value = p.brandTitle || "ANXONI";
+      document.getElementById("profNameInput").value = p.fullName || "Antonie De Leon";
+      document.getElementById("profSubtitleInput").value = p.subtitle || "Web Developer & Student Builder";
       document.getElementById("profIntroInput").value = p.intro || "";
       modal.style.display = "flex";
     };
@@ -213,8 +292,8 @@ function initEditProfileFeature() {
       e.preventDefault();
       appState.profile = {
         ...appState.profile,
-        brandTitle: document.getElementById("profBrandInput").value.trim() || "ALEX.DEV",
-        fullName: document.getElementById("profNameInput").value.trim() || "Alex Rivera",
+        brandTitle: document.getElementById("profBrandInput").value.trim() || "ANXONI",
+        fullName: document.getElementById("profNameInput").value.trim() || "Antonie De Leon",
         subtitle: document.getElementById("profSubtitleInput").value.trim(),
         intro: document.getElementById("profIntroInput").value.trim()
       };
@@ -224,7 +303,6 @@ function initEditProfileFeature() {
       showToast("Profile updated & synced!");
     });
 
-    // Clicking the top-right profile chip opens Edit Profile directly
     document.querySelectorAll(".profile-chip").forEach((chip) => {
       chip.title = "Edit Profile";
       chip.addEventListener("click", (e) => {
@@ -233,7 +311,6 @@ function initEditProfileFeature() {
       });
     });
 
-    // Also add an "Edit Profile" button inside About Me banner if present
     const banner = document.querySelector(".profile-banner");
     if (banner && !document.getElementById("aboutEditProfileBtn")) {
       const btn = document.createElement("button");
@@ -254,20 +331,15 @@ function initEditProfileFeature() {
 function initSharedChrome() {
   applyTheme(appState.theme);
   syncResponsiveSidebarPlacement();
-  window.addEventListener("resize", syncResponsiveSidebarPlacement);
+  updateTopbarFormatting();
+
+  window.addEventListener("resize", () => {
+    syncResponsiveSidebarPlacement();
+    updateTopbarFormatting();
+  });
 
   renderProfileInfo();
   initEditProfileFeature();
-
-  const dateEl = document.getElementById("currentDate");
-  if (dateEl) {
-    dateEl.textContent = new Date().toLocaleDateString("en-PH", {
-      weekday: "short",
-      year: "numeric",
-      month: "long",
-      day: "numeric"
-    });
-  }
 
   document.getElementById("themeToggle")?.addEventListener("click", () => {
     applyTheme(appState.theme === "dark" ? "light" : "dark");
@@ -299,16 +371,17 @@ function initSharedChrome() {
 }
 
 /* ============================================================================
-   CATEGORY 5: CANVAS BAR CHARTS (LIGHT BLUE ACCENT PALETTE)
+   CATEGORY 5: CANVAS BAR CHARTS (RESPONSIVE MOBILE-SAFE WIDTH)
    ============================================================================ */
 function drawSimpleBarChart(canvasId, labels, values, colors) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
   const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  const width = rect.width || 320;
+  const parentW = canvas.parentElement ? canvas.parentElement.clientWidth - 32 : 300;
+  const width = Math.max(240, Math.min(parentW, window.innerWidth - 48));
   const height = Number(canvas.getAttribute("height")) || 180;
+  canvas.style.width = "100%";
   canvas.width = width * dpr;
   canvas.height = height * dpr;
   ctx.scale(dpr, dpr);
