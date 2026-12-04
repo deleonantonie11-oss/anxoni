@@ -1,4 +1,7 @@
 const STORAGE_KEY = "personal_hub_finance_payroll_v1";
+const FIREBASE_API_KEY = "AIzaSyA2NHb03ibIdf_khr_eRJazIdABV1WPbKc";
+const OWNER_UID = "xID0UW0PYhaJpgh9rGXPSG5vduq2";
+const AUTH_SESSION_KEY = "anxoni_owner_auth_v1";
 
 const DEFAULT_EXPENSE_CATEGORIES = [
   "Food & Dining",
@@ -85,6 +88,7 @@ const DEFAULT_STATE = {
     { id: "acc-savings", name: "Savings Account", balance: 0 }
   ],
   customExpenseCategories: [],
+  hiddenDefaultExpenseCategories: [],
   transactions: [],
   budgets: {
     overall: 15000,
@@ -112,6 +116,89 @@ const DEFAULT_STATE = {
   messages: []
 };
 
+/* ============================================================================
+   OWNER AUTHENTICATION HELPERS (FIREBASE AUTH REST API)
+   ============================================================================ */
+function getOwnerSession() {
+  try {
+    const raw = localStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) return null;
+    const session = JSON.parse(raw);
+    if (!session || session.localId !== OWNER_UID || !session.idToken) return null;
+    return session;
+  } catch {
+    return null;
+  }
+}
+
+function isOwnerAuthenticated() {
+  return Boolean(getOwnerSession());
+}
+
+async function loginAsOwner(email, password) {
+  const res = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, returnSecureToken: true })
+    }
+  );
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error?.message || "Invalid email or password.");
+  }
+  if (data.localId !== OWNER_UID) {
+    throw new Error("Unauthorized account. Only the site owner can edit.");
+  }
+  const session = {
+    idToken: data.idToken,
+    refreshToken: data.refreshToken,
+    localId: data.localId,
+    email: data.email,
+    expiresAt: Date.now() + (Number(data.expiresIn || 3600) - 120) * 1000
+  };
+  localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+  return session;
+}
+
+async function getValidOwnerToken() {
+  const session = getOwnerSession();
+  if (!session) return null;
+  if (Date.now() < (session.expiresAt || 0)) {
+    return session.idToken;
+  }
+  try {
+    const res = await fetch(
+      `https://securetoken.googleapis.com/v1/token?key=${FIREBASE_API_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(session.refreshToken)}`
+      }
+    );
+    const data = await res.json();
+    if (!res.ok || !data.id_token) {
+      logoutOwner();
+      return null;
+    }
+    session.idToken = data.id_token;
+    session.refreshToken = data.refresh_token || session.refreshToken;
+    session.expiresAt = Date.now() + (Number(data.expires_in || 3600) - 120) * 1000;
+    localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+    return session.idToken;
+  } catch {
+    return session.idToken;
+  }
+}
+
+function logoutOwner() {
+  localStorage.removeItem(AUTH_SESSION_KEY);
+}
+
+/* ============================================================================
+   STATE CLONING, NORMALIZATION & STORAGE HELPERS
+   ============================================================================ */
 function cloneDefault() {
   return JSON.parse(JSON.stringify(DEFAULT_STATE));
 }
@@ -126,11 +213,14 @@ function normalizeSyncedState(parsed) {
     portfolioDetails: { ...base.portfolioDetails, ...(parsed.portfolioDetails || {}) },
     accounts: Array.isArray(parsed.accounts) ? parsed.accounts : base.accounts,
     customExpenseCategories: Array.isArray(parsed.customExpenseCategories) ? parsed.customExpenseCategories : [],
+    hiddenDefaultExpenseCategories: Array.isArray(parsed.hiddenDefaultExpenseCategories) ? parsed.hiddenDefaultExpenseCategories : [],
     transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
     budgets: {
       ...base.budgets,
       ...(parsed.budgets || {}),
-      categories: { ...base.budgets.categories, ...((parsed.budgets && parsed.budgets.categories) || {}) }
+      categories: (parsed.budgets && parsed.budgets.categories && typeof parsed.budgets.categories === "object")
+        ? { ...parsed.budgets.categories }
+        : { ...base.budgets.categories }
     },
     savingsGoals: Array.isArray(parsed.savingsGoals) ? parsed.savingsGoals : [],
     payroll: {
@@ -182,7 +272,24 @@ function isValidAmount(val) {
 }
 
 function getAllExpenseCategories(state) {
-  return [...DEFAULT_EXPENSE_CATEGORIES, ...(state.customExpenseCategories || [])];
+  const hidden = new Set(state.hiddenDefaultExpenseCategories || []);
+  const activeDefaults = DEFAULT_EXPENSE_CATEGORIES.filter((c) => !hidden.has(c));
+  return [...activeDefaults, ...(state.customExpenseCategories || [])];
+}
+
+function deleteExpenseCategory(state, categoryName) {
+  if (!categoryName || categoryName === "Others") return false;
+  if (DEFAULT_EXPENSE_CATEGORIES.includes(categoryName)) {
+    state.hiddenDefaultExpenseCategories = state.hiddenDefaultExpenseCategories || [];
+    if (!state.hiddenDefaultExpenseCategories.includes(categoryName)) {
+      state.hiddenDefaultExpenseCategories.push(categoryName);
+    }
+  }
+  state.customExpenseCategories = (state.customExpenseCategories || []).filter((c) => c !== categoryName);
+  if (state.budgets && state.budgets.categories) {
+    delete state.budgets.categories[categoryName];
+  }
+  return true;
 }
 
 function todayISO() {
@@ -198,7 +305,7 @@ function currentMonthYM() {
 }
 
 /* ============================================================================
-   ANTI-OVERWRITE FIREBASE REALTIME DATABASE REST SYNC
+   ANTI-OVERWRITE FIREBASE REALTIME DATABASE REST SYNC (OWNER-ONLY WRITE)
    ============================================================================ */
 const FIREBASE_REST_URL =
   "https://anxoni-3ddfb-default-rtdb.asia-southeast1.firebasedatabase.app/personal_finance_sync/antonie_anxoni_hub_2026.json";
@@ -220,7 +327,8 @@ let lastKnownSyncStamp = (() => {
 function updateSyncStatusBadge(text, isOnline) {
   const pill = document.querySelector(".status-pill");
   if (!pill) return;
-  pill.innerHTML = `<span class="status-dot" style="background:${isOnline ? "var(--positive)" : "var(--warning)"};box-shadow:0 0 8px ${isOnline ? "var(--positive)" : "var(--warning)"};"></span> ${text}`;
+  const ownerTag = isOwnerAuthenticated() ? "Owner · " : "View-Only · ";
+  pill.innerHTML = `<span class="status-dot" style="background:${isOnline ? "var(--positive)" : "var(--warning)"};box-shadow:0 0 8px ${isOnline ? "var(--positive)" : "var(--warning)"};"></span> ${ownerTag}${text}`;
 }
 
 function refreshActivePageUI() {
@@ -236,12 +344,19 @@ function refreshActivePageUI() {
     renderCalendarAndSummary();
     if (typeof renderSavedPayrolls === "function") renderSavedPayrolls();
   }
+  if (typeof renderCustomPortfolioData === "function") renderCustomPortfolioData();
 }
 
 async function pushStateToFirebase(state) {
   if (isRemoteApplying) return;
 
-  // Lock background pulls immediately so old cloud data cannot overwrite this save
+  // Only authenticated Owner can push changes to Firebase
+  const token = await getValidOwnerToken();
+  if (!token) {
+    updateSyncStatusBadge("Public View-Only", true);
+    return;
+  }
+
   const now = Date.now();
   lastKnownSyncStamp = Math.max(now, lastKnownSyncStamp + 1);
   suppressPullUntil = now + 8000;
@@ -256,7 +371,7 @@ async function pushStateToFirebase(state) {
       const cleanPayload = JSON.parse(JSON.stringify(state));
       cleanPayload._lastSyncedAt = lastKnownSyncStamp;
 
-      const res = await fetch(FIREBASE_REST_URL, {
+      const res = await fetch(`${FIREBASE_REST_URL}?auth=${encodeURIComponent(token)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(cleanPayload)
@@ -267,7 +382,7 @@ async function pushStateToFirebase(state) {
       updateSyncStatusBadge("Cloud Synced", true);
     } catch (err) {
       console.warn("Firebase REST push error:", err);
-      updateSyncStatusBadge("Offline (Local Saved)", false);
+      updateSyncStatusBadge("Sync Error / Re-login", false);
     } finally {
       isPushingToCloud = false;
     }
@@ -275,7 +390,6 @@ async function pushStateToFirebase(state) {
 }
 
 async function pullStateFromFirebase(isInitial = false) {
-  // Never overwrite local state while pushing or right after a save
   if (isPushingToCloud || (!isInitial && Date.now() < suppressPullUntil)) {
     return;
   }
@@ -285,13 +399,12 @@ async function pullStateFromFirebase(isInitial = false) {
     if (!res.ok) throw new Error("HTTP " + res.status);
     const cloudVal = await res.json();
 
-    // Re-check lock in case user saved while fetch was in flight
     if (isPushingToCloud || (!isInitial && Date.now() < suppressPullUntil)) {
       return;
     }
 
     if (!cloudVal) {
-      if (isInitial && typeof appState !== "undefined") {
+      if (isInitial && isOwnerAuthenticated() && typeof appState !== "undefined") {
         await pushStateToFirebase(appState);
       } else {
         updateSyncStatusBadge("Cloud Synced", true);
@@ -301,19 +414,26 @@ async function pullStateFromFirebase(isInitial = false) {
 
     const remoteStamp = Number(cloudVal._lastSyncedAt) || 0;
 
-    // If local data is newer than cloud (e.g. saved offline or just before reload), push local to cloud
-    if (lastKnownSyncStamp > remoteStamp && typeof appState !== "undefined") {
+    if (isOwnerAuthenticated() && lastKnownSyncStamp > remoteStamp && typeof appState !== "undefined") {
       await pushStateToFirebase(appState);
       return;
     }
 
-    if (remoteStamp <= lastKnownSyncStamp) {
+    if (isOwnerAuthenticated() && remoteStamp <= lastKnownSyncStamp) {
+      updateSyncStatusBadge("Cloud Synced", true);
+      return;
+    }
+
+    if (!isOwnerAuthenticated() && remoteStamp === lastKnownSyncStamp && !isInitial) {
       updateSyncStatusBadge("Cloud Synced", true);
       return;
     }
 
     lastKnownSyncStamp = remoteStamp;
+    const localTheme = typeof appState !== "undefined" ? appState.theme : null;
     const merged = normalizeSyncedState(cloudVal);
+    if (localTheme) merged.theme = localTheme;
+
     isRemoteApplying = true;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
 
@@ -342,7 +462,6 @@ window.addEventListener("DOMContentLoaded", () => {
   setInterval(() => pullStateFromFirebase(false), 6000);
 });
 
-// Sync immediately when switching back to the browser tab or app on phone
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     pullStateFromFirebase(false);
