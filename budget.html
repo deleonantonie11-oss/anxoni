@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monthly Budget Tracker — Personal Hub & Finance System</title>
+  <title>Monthly Budget Tracker — ANXONI Hub & Finance System</title>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/budget.css" />
 </head>
@@ -14,7 +14,7 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <div>
-          <div class="brand-title">ALEX.DEV</div>
+          <div class="brand-title">ANXONI</div>
           <div class="brand-sub">Portfolio &amp; Finance</div>
         </div>
       </div>
@@ -27,7 +27,7 @@
         <a href="contact.html" class="nav-link" data-nav="contact">Contact</a>
       </nav>
       <div class="sidebar-footer">
-        <span class="status-pill"><span class="status-dot"></span> Offline Ready</span>
+        <span class="status-pill"><span class="status-dot"></span> Cloud Synced</span>
       </div>
     </aside>
 
@@ -40,8 +40,8 @@
         <div class="topbar-right">
           <button id="themeToggle" class="btn btn-outline btn-sm" type="button">Light Mode</button>
           <a href="about.html" class="profile-chip" title="View Profile">
-            <span class="avatar-mini">AR</span>
-            <span id="headerName">Alex Rivera</span>
+            <span class="avatar-mini">AD</span>
+            <span id="headerName">Antonie De Leon</span>
           </a>
         </div>
       </header>
@@ -438,15 +438,15 @@
         <div id="subtab-backup" class="subtab-panel">
           <section class="card">
             <h2>Backup &amp; Restore Records</h2>
-            <p class="muted small-text" style="margin-top: 6px;">All records are stored locally in your browser (LocalStorage) so everything works offline.</p>
+            <p class="muted small-text" style="margin-top: 6px;">All records are synced with Firebase Cloud and stored locally in your browser.</p>
             <div class="quick-actions" style="margin-top: 16px;">
               <button type="button" id="exportCsvBtn" class="btn btn-outline">Export Transactions (CSV)</button>
               <button type="button" id="exportJsonBtn" class="btn btn-outline">Export Full Backup (JSON)</button>
-              <label class="btn btn-outline" style="cursor:pointer;">
+              <label class="btn btn-outline" style="cursor:pointer;" data-owner-only="true">
                 Import JSON Backup
                 <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
               </label>
-              <button type="button" id="resetDemoDataBtn" class="btn btn-danger-outline">Reset All Data</button>
+              <button type="button" id="resetDemoDataBtn" class="btn btn-danger-outline" data-owner-only="true">Reset All Data</button>
             </div>
           </section>
         </div>
