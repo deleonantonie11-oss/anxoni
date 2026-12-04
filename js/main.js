@@ -53,7 +53,192 @@ function applyTheme(theme) {
 }
 
 /* ============================================================================
-   CATEGORY 2: RESPONSIVE SIDEBAR & MOBILE VIEWPORT LAYOUT FIX
+   CATEGORY 2: OWNER ACCESS & PUBLIC VIEW-ONLY MODE GUARD
+   ============================================================================ */
+function updateAccessModeUI() {
+  const isOwner = typeof isOwnerAuthenticated === "function" && isOwnerAuthenticated();
+  document.body.classList.toggle("viewer-mode", !isOwner);
+  document.body.classList.toggle("owner-mode", isOwner);
+
+  const authBtn = document.getElementById("ownerAuthBtn");
+  if (authBtn) {
+    const isMobile = window.innerWidth <= 860;
+    if (isOwner) {
+      authBtn.textContent = isMobile ? "🔓" : "🔓 Owner";
+      authBtn.title = "Owner Mode Active — Click to Logout";
+      authBtn.classList.remove("btn-outline");
+      authBtn.classList.add("btn-primary");
+    } else {
+      authBtn.textContent = isMobile ? "🔒" : "🔒 Owner Login";
+      authBtn.title = "Public View-Only Mode — Click for Owner Login";
+      authBtn.classList.remove("btn-primary");
+      authBtn.classList.add("btn-outline");
+    }
+  }
+
+  if (typeof updateSyncStatusBadge === "function") {
+    updateSyncStatusBadge("Cloud Synced", true);
+  }
+}
+
+function initOwnerAuthUI() {
+  if (!document.getElementById("viewerModeProtectionStyle")) {
+    const style = document.createElement("style");
+    style.id = "viewerModeProtectionStyle";
+    style.textContent = `
+      body.viewer-mode #openPortfolioEditorBtn,
+      body.viewer-mode #aboutEditProfileBtn,
+      body.viewer-mode #transactionForm,
+      body.viewer-mode #accountBalanceForm,
+      body.viewer-mode #overallBudgetForm,
+      body.viewer-mode #categoryBudgetForm,
+      body.viewer-mode #customCategoryForm,
+      body.viewer-mode #savingsGoalForm,
+      body.viewer-mode #payrollSettingsForm,
+      body.viewer-mode #shiftEntryForm,
+      body.viewer-mode #savePayrollBtn,
+      body.viewer-mode #resetDataBtn,
+      body.viewer-mode #resetAllBtn,
+      body.viewer-mode .delete-btn,
+      body.viewer-mode .btn-delete-cat,
+      body.viewer-mode [data-owner-only="true"] {
+        display: none !important;
+      }
+      body.viewer-mode .profile-chip {
+        pointer-events: none !important;
+        cursor: default !important;
+      }
+      .viewer-banner-note {
+        display: none;
+        padding: 9px 14px;
+        border-radius: 12px;
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        font-size: 0.8rem;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      body.viewer-mode .viewer-banner-note {
+        display: flex;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  const topbarRight = document.querySelector(".topbar-right");
+  if (topbarRight && !document.getElementById("ownerAuthBtn")) {
+    const authBtn = document.createElement("button");
+    authBtn.type = "button";
+    authBtn.id = "ownerAuthBtn";
+    authBtn.className = "btn btn-outline btn-sm";
+    topbarRight.insertBefore(authBtn, topbarRight.firstChild);
+
+    authBtn.addEventListener("click", () => {
+      if (typeof isOwnerAuthenticated === "function" && isOwnerAuthenticated()) {
+        if (confirm("Logout from Owner Mode and switch back to Public View-Only?")) {
+          logoutOwner();
+          updateAccessModeUI();
+          showToast("Switched to Public View-Only mode.");
+        }
+      } else {
+        document.getElementById("ownerLoginModal").style.display = "flex";
+        document.getElementById("ownerPasswordInput")?.focus();
+      }
+    });
+  }
+
+  const contentArea = document.querySelector(".content-area");
+  if (contentArea && !document.getElementById("viewerBannerNote")) {
+    const note = document.createElement("div");
+    note.id = "viewerBannerNote";
+    note.className = "viewer-banner-note";
+    note.innerHTML = `
+      <span>👁️ <strong>Public View-Only Mode</strong> — Visitors can view all sections, while editing is locked to the owner.</span>
+      <button type="button" id="bannerOwnerLoginTrigger" class="btn btn-outline btn-sm">🔒 Owner Login</button>
+    `;
+    contentArea.insertBefore(note, contentArea.firstChild);
+    document.getElementById("bannerOwnerLoginTrigger")?.addEventListener("click", () => {
+      document.getElementById("ownerLoginModal").style.display = "flex";
+    });
+  }
+
+  if (!document.getElementById("ownerLoginModal")) {
+    const modal = document.createElement("div");
+    modal.id = "ownerLoginModal";
+    modal.style.cssText =
+      "display:none;position:fixed;inset:0;background:rgba(2,10,23,0.78);backdrop-filter:blur(5px);z-index:12000;align-items:center;justify-content:center;padding:16px;";
+    modal.innerHTML = `
+      <div class="card" style="width:100%;max-width:400px;margin:auto;">
+        <div class="card-header-row" style="margin-bottom:12px;">
+          <h2>🔒 Owner Admin Login</h2>
+          <button type="button" id="closeOwnerLoginBtn" class="icon-btn" aria-label="Close">✕</button>
+        </div>
+        <p class="muted small-text" style="margin-bottom:14px;">Sign in with your Firebase Admin account to unlock editing across Portfolio, Budget, and Salary.</p>
+        <form id="ownerLoginForm" class="form-grid">
+          <div class="form-group">
+            <label for="ownerEmailInput">Admin Email</label>
+            <input type="email" id="ownerEmailInput" class="input" value="deleonantonie11@gmail.com" required />
+          </div>
+          <div class="form-group">
+            <label for="ownerPasswordInput">Password</label>
+            <input type="password" id="ownerPasswordInput" class="input" placeholder="Enter your password" required />
+          </div>
+          <p id="ownerLoginError" class="negative small-text" style="display:none;"></p>
+          <div class="form-actions">
+            <button type="submit" id="ownerLoginSubmitBtn" class="btn btn-primary">Unlock Owner Mode</button>
+            <button type="button" id="cancelOwnerLoginBtn" class="btn btn-outline">Cancel</button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const closeLogin = () => {
+      modal.style.display = "none";
+      const errEl = document.getElementById("ownerLoginError");
+      if (errEl) errEl.style.display = "none";
+    };
+
+    document.getElementById("closeOwnerLoginBtn")?.addEventListener("click", closeLogin);
+    document.getElementById("cancelOwnerLoginBtn")?.addEventListener("click", closeLogin);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeLogin();
+    });
+
+    document.getElementById("ownerLoginForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("ownerEmailInput").value.trim();
+      const password = document.getElementById("ownerPasswordInput").value;
+      const errEl = document.getElementById("ownerLoginError");
+      const submitBtn = document.getElementById("ownerLoginSubmitBtn");
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Verifying...";
+      errEl.style.display = "none";
+
+      try {
+        await loginAsOwner(email, password);
+        document.getElementById("ownerPasswordInput").value = "";
+        closeLogin();
+        updateAccessModeUI();
+        showToast("Welcome back, Antonie! Owner Mode unlocked.");
+      } catch (err) {
+        errEl.textContent = err.message || "Login failed.";
+        errEl.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Unlock Owner Mode";
+      }
+    });
+  }
+
+  updateAccessModeUI();
+}
+
+/* ============================================================================
+   CATEGORY 3: RESPONSIVE SIDEBAR & MOBILE VIEWPORT LAYOUT FIX
    ============================================================================ */
 function syncResponsiveSidebarPlacement() {
   const appShell = document.querySelector(".app-shell");
@@ -99,7 +284,8 @@ function syncResponsiveSidebarPlacement() {
         html, body, .app-shell, .main-wrapper {
           width: 100% !important;
           max-width: 100vw !important;
-          overflow-x: hidden !important;
+          overflow-x: clip !important;
+          height: auto !important;
         }
         .topbar {
           width: 100% !important;
@@ -116,14 +302,14 @@ function syncResponsiveSidebarPlacement() {
           max-width: none !important;
           overflow: visible !important;
         }
-        #themeToggle {
+        #themeToggle, #ownerAuthBtn {
           padding: 6px 9px !important;
           font-size: 0.85rem !important;
         }
         .profile-chip {
           padding: 4px 9px 4px 4px !important;
           font-size: 0.76rem !important;
-          max-width: 145px !important;
+          max-width: 132px !important;
         }
         .profile-chip #headerName {
           overflow: hidden !important;
@@ -149,7 +335,6 @@ function syncResponsiveSidebarPlacement() {
           gap: 10px !important;
         }
         canvas {
-          width: 100% !important;
           max-width: 100% !important;
           display: block !important;
         }
@@ -202,7 +387,7 @@ function syncResponsiveSidebarPlacement() {
 }
 
 /* ============================================================================
-   CATEGORY 3: EDIT PROFILE MODAL & LIVE PROFILE SYNC ACROSS ALL PAGES
+   CATEGORY 4: EDIT PROFILE MODAL & LIVE PROFILE SYNC ACROSS ALL PAGES
    ============================================================================ */
 function renderProfileInfo() {
   const p = appState.profile || {};
@@ -270,6 +455,7 @@ function initEditProfileFeature() {
     document.body.appendChild(modal);
 
     const openModal = () => {
+      if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) return;
       const p = appState.profile || {};
       document.getElementById("profBrandInput").value = p.brandTitle || "ANXONI";
       document.getElementById("profNameInput").value = p.fullName || "Antonie De Leon";
@@ -290,6 +476,7 @@ function initEditProfileFeature() {
 
     document.getElementById("editProfileForm")?.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) return;
       appState.profile = {
         ...appState.profile,
         brandTitle: document.getElementById("profBrandInput").value.trim() || "ANXONI",
@@ -326,16 +513,19 @@ function initEditProfileFeature() {
 }
 
 /* ============================================================================
-   CATEGORY 4: SHARED CHROME, DATE BADGE & MOBILE DRAWER EVENTS
+   CATEGORY 5: SHARED CHROME, DATE BADGE & MOBILE DRAWER EVENTS
    ============================================================================ */
 function initSharedChrome() {
   applyTheme(appState.theme);
   syncResponsiveSidebarPlacement();
+  initOwnerAuthUI();
   updateTopbarFormatting();
+  updateAccessModeUI();
 
   window.addEventListener("resize", () => {
     syncResponsiveSidebarPlacement();
     updateTopbarFormatting();
+    updateAccessModeUI();
   });
 
   renderProfileInfo();
@@ -371,7 +561,7 @@ function initSharedChrome() {
 }
 
 /* ============================================================================
-   CATEGORY 5: CANVAS BAR CHARTS (RESPONSIVE MOBILE-SAFE WIDTH)
+   CATEGORY 6: CANVAS BAR CHARTS (RESPONSIVE MOBILE-SAFE WIDTH)
    ============================================================================ */
 function drawSimpleBarChart(canvasId, labels, values, colors) {
   const canvas = document.getElementById(canvasId);
@@ -379,9 +569,10 @@ function drawSimpleBarChart(canvasId, labels, values, colors) {
   const ctx = canvas.getContext("2d");
   const dpr = window.devicePixelRatio || 1;
   const parentW = canvas.parentElement ? canvas.parentElement.clientWidth - 32 : 300;
-  const width = Math.max(240, Math.min(parentW, window.innerWidth - 48));
-  const height = Number(canvas.getAttribute("height")) || 180;
-  canvas.style.width = "100%";
+  const width = Math.max(240, Math.min(parentW, window.innerWidth - 56));
+  const height = window.innerWidth <= 860 ? 150 : (Number(canvas.getAttribute("height")) || 180);
+  canvas.style.width = width + "px";
+  canvas.style.height = height + "px";
   canvas.width = width * dpr;
   canvas.height = height * dpr;
   ctx.scale(dpr, dpr);
@@ -421,7 +612,7 @@ function drawSimpleBarChart(canvasId, labels, values, colors) {
 }
 
 /* ============================================================================
-   CATEGORY 6: HOME DASHBOARD, PORTFOLIO FILTERS & CONTACT FORM
+   CATEGORY 7: HOME DASHBOARD, PORTFOLIO FILTERS & CONTACT FORM
    ============================================================================ */
 function renderHomeDashboard() {
   renderProfileInfo();
@@ -565,7 +756,7 @@ function initContactPage() {
 }
 
 /* ============================================================================
-   CATEGORY 7: PREMIUM MONEY CURSOR HALO, TRAIL & CLICK RIPPLE (PC ONLY)
+   CATEGORY 8: PREMIUM MONEY CURSOR HALO, TRAIL & CLICK RIPPLE (PC ONLY)
    ============================================================================ */
 function spawnMoneyParticle(x, y, burst = false) {
   const moneyIcons = ["💵", "💸", "🪙", "💰", "₱", "💎", "✨"];
@@ -668,7 +859,7 @@ function initMoneyCursorTrail() {
 }
 
 /* ============================================================================
-   CATEGORY 8: APP INITIALIZATION
+   CATEGORY 9: APP INITIALIZATION
    ============================================================================ */
 document.addEventListener("DOMContentLoaded", () => {
   initSharedChrome();
