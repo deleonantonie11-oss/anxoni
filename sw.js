@@ -15,7 +15,7 @@ const APP_ASSETS = [
   "./js/budget.js",
   "./js/salary.js",
   "./manifest.json",
-  "./icon-512.png"
+  "./l.png"
 ];
 
 self.addEventListener("install", (event) => {
