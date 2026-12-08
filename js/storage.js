@@ -116,9 +116,7 @@ const DEFAULT_STATE = {
   messages: []
 };
 
-/* ============================================================================
-   OWNER AUTHENTICATION HELPERS (FIREBASE AUTH REST API)
-   ============================================================================ */
+/* ME */
 function getOwnerSession() {
   try {
     const raw = localStorage.getItem(AUTH_SESSION_KEY);
@@ -196,9 +194,7 @@ function logoutOwner() {
   localStorage.removeItem(AUTH_SESSION_KEY);
 }
 
-/* ============================================================================
-   STATE CLONING, NORMALIZATION & STORAGE HELPERS
-   ============================================================================ */
+/* 1 */
 function cloneDefault() {
   return JSON.parse(JSON.stringify(DEFAULT_STATE));
 }
@@ -304,9 +300,7 @@ function currentMonthYM() {
   return todayISO().slice(0, 7);
 }
 
-/* ============================================================================
-   ANTI-OVERWRITE FIREBASE REALTIME DATABASE REST SYNC (OWNER-ONLY WRITE)
-   ============================================================================ */
+/* 2 */
 const FIREBASE_REST_URL =
   "https://anxoni-3ddfb-default-rtdb.asia-southeast1.firebasedatabase.app/personal_finance_sync/antonie_anxoni_hub_2026.json";
 
