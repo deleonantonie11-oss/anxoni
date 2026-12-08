@@ -3,12 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portfolio — ANXONI Hub & Developer Showcase</title>
+  <title>Portfolio</title>
   <link rel="stylesheet" href="css/style.css" />
   <style>
-    /* ==========================================================================
-       PORTFOLIO SHOWCASE STYLES (MATCHING REFERENCE DESIGN + ANXONI SIDEBAR)
-       ========================================================================== */
+    /* PORTFOLIO */
     html {
       scroll-behavior: smooth;
     }
@@ -100,7 +98,7 @@
       margin-top: 10px;
     }
 
-    /* 1. HERO SECTION */
+    /* 1 */
     .pf-hero-grid {
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
@@ -237,7 +235,7 @@
       color: var(--accent);
     }
 
-    /* Arch Portrait Frame */
+    /* 1 */
     .pf-portrait-stage {
       position: relative;
       display: flex;
@@ -342,7 +340,7 @@
       letter-spacing: 0.1em;
     }
 
-    /* 2. ABOUT SECTION */
+    /* 2 */
     .pf-about-grid {
       display: grid;
       grid-template-columns: 0.85fr 1.15fr;
@@ -420,7 +418,7 @@
       gap: 12px;
     }
 
-    /* 3. EDUCATION TIMELINE */
+    /* 3 */
     .pf-timeline {
       max-width: 760px;
       margin: 0 auto;
@@ -457,7 +455,7 @@
       padding: 18px 20px;
     }
 
-    /* 4. SKILLS & TECHNOLOGIES */
+    /* 4 */
     .pf-skills-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -483,7 +481,7 @@
       margin-bottom: 6px;
     }
 
-    /* 5. FEATURED PROJECTS (01 / 03 CARDS) */
+    /* 5 */
     .pf-projects-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
@@ -541,7 +539,7 @@
       flex: 1;
     }
 
-    /* 6. CERTIFICATES & GITHUB BANNER */
+    /* 6 */
     .pf-cert-box {
       max-width: 720px;
       margin: 0 auto 24px;
@@ -556,7 +554,7 @@
       gap: 14px;
     }
 
-    .pf-github-banner {
+    .pf-linkedin-banner {
       max-width: 760px;
       margin: 0 auto;
       padding: 26px 28px;
@@ -567,9 +565,10 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 20px;
+      scroll-margin-top: 140px;
     }
 
-    .pf-gh-circle {
+    .pf-li-circle {
       width: 58px;
       height: 58px;
       border-radius: 50%;
@@ -578,11 +577,12 @@
       color: var(--accent);
       display: grid;
       place-items: center;
+      font-size: 1.2rem;
       font-weight: 900;
       flex-shrink: 0;
     }
 
-    /* 7. INTERACTIVE FAQ ("Ask about...") */
+    /* 7 */
     .pf-faq-list {
       max-width: 760px;
       margin: 0 auto;
@@ -624,7 +624,7 @@
       display: block;
     }
 
-    /* 8. CONTACT SPLIT SECTION */
+    /* 8 */
     .pf-contact-grid {
       display: grid;
       grid-template-columns: 1fr 1.1fr;
@@ -717,7 +717,7 @@
 <body>
   <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
   <div class="app-shell">
-    <!-- KEPT INTACT: ANXONI SIDEBAR NAVIGATION -->
+    <!-- ANXONI -->
     <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
       <div class="brand">
         <span class="brand-dot"></span>
@@ -755,7 +755,7 @@
       </header>
 
       <main class="content-area">
-        <!-- PORTFOLIO SECTION SUB-NAVBAR -->
+        <!-- SECTION SUB-NAVBAR -->
         <nav class="pf-subnav" aria-label="Portfolio Sections">
           <div class="pf-subnav-links">
             <a href="#pf-home" class="active">Home</a>
@@ -764,27 +764,23 @@
             <a href="#pf-skills">Skills</a>
             <a href="#pf-projects">Projects</a>
             <a href="#pf-certificates">Certificates</a>
-            <a href="#pf-github">GitHub</a>
+            <a href="#pf-linkedin">LinkedIn</a>
             <a href="#pf-contact">Contact</a>
           </div>
-          <button type="button" id="openPortfolioEditorBtn" class="btn btn-outline btn-sm">✏️ Edit Portfolio</button>
+          <button type="button" id="openPortfolioEditorBtn" class="btn btn-outline btn-sm" data-owner-only="true">✏️</button>
         </nav>
 
-        <!-- ================================================================
-             SECTION 1: HERO (#pf-home)
-             ================================================================ -->
+        <!-- 1 -->
         <section id="pf-home" class="pf-section">
           <div class="pf-hero-grid">
             <div>
               <div class="pf-status-pills">
-                <!-- EDIT HERE: Course & Organization badges -->
-                <span class="pf-pill"><span class="pf-pill-dot"></span> <span id="pfBadge1">FIRST-YEAR COLLEGE STUDENT</span></span>
+                <span class="pf-pill"><span class="pf-pill-dot"></span> <span id="pfBadge1">FIRST YEAR COLLEGE STUDENT</span></span>
                 <span class="pf-pill"><span class="pf-pill-dot"></span> <span id="pfBadge2">WEB &amp; SYSTEM BUILDER</span></span>
               </div>
 
               <p class="pf-hero-hello">HELLO, I'M</p>
               <h1 class="pf-hero-name">
-                <!-- EDIT HERE: Your First & Last Name -->
                 <span id="pfFirstName">Antonie</span>
                 <span id="pfLastName" class="accent-name">De Leon</span>
               </h1>
@@ -793,15 +789,13 @@
                 I build useful things with <span id="pfTypingWord" class="pf-typing-word">web applications</span>
               </div>
 
-              <!-- EDIT HERE: Short Hero Intro -->
               <p id="pfHeroBio" class="pf-hero-desc">
-                A student developer interested in web development, cloud-synced personal finance systems, and building practical tools that solve everyday problems.
+                A Computer Science student interested in web development and building practical systems that solve everyday problems.
               </p>
 
               <div class="pf-tag-row">
                 <span class="pf-chip">Web Development</span>
                 <span class="pf-chip">System Development</span>
-                <span class="pf-chip">Always Learning</span>
               </div>
 
               <div class="pf-cta-row">
@@ -810,8 +804,7 @@
               </div>
 
               <div class="pf-social-row">
-                <!-- EDIT HERE: Replace href="#" with your real social profile links -->
-                <a href="https://github.com/deleonantonie11-oss" target="_blank" rel="noopener" class="pf-social-btn" title="GitHub">GH</a>
+                <a id="pfHeroLinkedinBtn" href="https://www.linkedin.com/in/antonie-de-leon" target="_blank" rel="noopener" class="pf-social-btn" title="LinkedIn">in</a>
                 <a href="#pf-contact" class="pf-social-btn" title="Facebook">f</a>
                 <a href="#pf-contact" class="pf-social-btn" title="Instagram">IG</a>
                 <a href="mailto:deleonantonie11@gmail.com" class="pf-social-btn" title="Email">@</a>
@@ -831,8 +824,6 @@
               </div>
 
               <div class="pf-arch-frame">
-                <!-- EDIT HERE: To use your own photo, put photo.jpg in your folder and replace this placeholder div with:
-                     <img src="photo.jpg" alt="My Portrait" /> -->
                 <img id="pfPortraitImg" src="" alt="Portrait" style="display:none;" />
                 <div id="pfPortraitPlaceholder" class="pf-arch-placeholder">
                   <div id="pfArchInitials" class="pf-arch-initials">AD</div>
@@ -842,7 +833,7 @@
               </div>
 
               <div class="pf-float-card pf-float-bottom">
-                <div class="pf-float-icon">✦</div>
+                <div class="pf-float-icon">🍀</div>
                 <div>
                   <strong style="font-size:0.82rem;display:block;">Keep improving</strong>
                   <span class="muted" style="font-size:0.72rem;">One project at a time</span>
@@ -854,9 +845,7 @@
           </div>
         </section>
 
-        <!-- ================================================================
-             SECTION 2: ABOUT (#pf-about)
-             ================================================================ -->
+        <!-- SECTION 2: ABOUT (#pf-about) -->
         <section id="pf-about" class="pf-section">
           <div class="pf-section-header">
             <span class="pf-eyebrow">A Little Introduction</span>
@@ -868,7 +857,7 @@
               <img id="pfAboutImg" src="" alt="About Portrait" style="display:none;" />
               <div id="pfAboutPlaceholder" class="pf-arch-placeholder">
                 <div id="pfAboutInitials" class="pf-arch-initials">AD</div>
-                <p class="muted small-text">Click "Edit Portfolio" above to add your photo URL</p>
+                <p class="muted small-text">🍀</p>
               </div>
               <div class="pf-about-badge-bar">
                 <span style="color:var(--accent);font-weight:900;">AD</span>
@@ -877,15 +866,11 @@
             </div>
 
             <div>
-              <!-- EDIT HERE: About Me Headline & Paragraphs -->
               <h3 id="pfAboutHeadline" style="font-size:1.45rem;line-height:1.3;margin-bottom:12px;">
                 I'm Antonie, a student developer who enjoys turning ideas into working projects.
               </h3>
               <p id="pfAboutPara1" class="muted" style="margin-bottom:12px;">
-                I'm currently a first-year college student exploring how websites and cloud-connected systems work, especially applications that organize personal finances, shift attendance, and daily tasks.
-              </p>
-              <p id="pfAboutPara2" class="muted">
-                Through coursework and personal builds, I've gained hands-on experience working with HTML, CSS, Vanilla JavaScript, and Firebase Realtime Database. I continuously improve my skills by building clean, practical interfaces.
+                I'm currently a first-year college student exploring how websites helps my daily lives and tasks.
               </p>
 
               <div class="pf-stats-row">
@@ -904,7 +889,7 @@
               </div>
 
               <div class="pf-milestone-box">
-                <span style="color:var(--accent);font-size:1.1rem;">✦</span>
+                <span style="color:var(--accent);font-size:1.1rem;">🍀</span>
                 <div>
                   <span class="pf-eyebrow" style="margin-bottom:2px;">Project Milestone</span>
                   <strong style="display:block;font-size:0.95rem;">Created the ANXONI Finance &amp; Payroll System</strong>
@@ -915,50 +900,58 @@
           </div>
         </section>
 
-        <!-- ================================================================
-             SECTION 3: EDUCATION (#pf-education)
-             ================================================================ -->
-        <section id="pf-education" class="pf-section">
-          <div class="pf-section-header">
-            <span class="pf-eyebrow">The Learning Journey</span>
-            <h2 class="pf-heading">My <span>education.</span></h2>
-            <p class="pf-subtitle">The academic experiences that continue to shape my foundation in technology.</p>
-          </div>
+        <!-- SECTION 3: EDUCATION (#pf-education) -->
+<section id="pf-education" class="pf-section">
+  <div class="pf-section-header">
+    <span class="pf-eyebrow">The Learning Journey</span>
+    <h2 class="pf-heading">My <span>education.</span></h2>
+    <p class="pf-subtitle">The academic experiences that continue to shape my foundation in technology.</p>
+  </div>
 
-          <div class="pf-timeline">
-            <!-- EDIT HERE: Current School -->
-            <div class="pf-edu-item">
-              <div class="pf-edu-num">01</div>
-              <div class="pf-edu-card">
-                <div class="card-header-row" style="margin-bottom:6px;">
-                  <span class="pf-eyebrow" style="margin:0;">Current Education</span>
-                  <span class="pf-eyebrow" style="margin:0;" id="pfEdu1Year">1ST YEAR · 2026</span>
-                </div>
-                <h3 id="pfEdu1School">College / University Name</h3>
-                <p id="pfEdu1Course" style="font-weight:600;margin:4px 0;">Bachelor of Science in Information Technology / Computer Science</p>
-                <p class="muted small-text">Building foundations in programming, problem-solving, and modern web systems.</p>
-              </div>
-            </div>
+  <div class="pf-timeline">
+    <div class="pf-edu-item">
+      <div class="pf-edu-num">01</div>
+      <div class="pf-edu-card">
+        <div class="card-header-row" style="margin-bottom:6px;">
+          <span class="pf-eyebrow" style="margin:0;">Current Education</span>
+          <span class="pf-eyebrow" style="margin:0;" id="pfEdu1Year">1ST YEAR · 2026</span>
+        </div>
+        <h3 id="pfEdu1School">Lipa City Colleges</h3>
+        <p id="pfEdu1Course" style="font-weight:600;margin:4px 0;">Bachelor of Science in Computer Science</p>
+        <p class="muted small-text">Lipa City Batangas</p>
+      </div>
+    </div>
 
-            <!-- EDIT HERE: Previous School -->
-            <div class="pf-edu-item">
-              <div class="pf-edu-num">02</div>
-              <div class="pf-edu-card">
-                <div class="card-header-row" style="margin-bottom:6px;">
-                  <span class="pf-eyebrow" style="margin:0;">Previous Education</span>
-                  <span class="pf-eyebrow" style="margin:0;" id="pfEdu2Year">2026</span>
-                </div>
-                <h3 id="pfEdu2School">Senior High School</h3>
-                <p id="pfEdu2Course" style="font-weight:600;margin:4px 0;">ICT / STEM Strand</p>
-                <p class="muted small-text">Recognitions: Consistent Academic Achiever &amp; Web Project Builder.</p>
-              </div>
-            </div>
-          </div>
-        </section>
+    <div class="pf-edu-item">
+      <div class="pf-edu-num">02</div>
+      <div class="pf-edu-card">
+        <div class="card-header-row" style="margin-bottom:6px;">
+          <span class="pf-eyebrow" style="margin:0;">Previous Education</span>
+          <span class="pf-eyebrow" style="margin:0;" id="pfEdu2Year">2025</span>
+        </div>
+        <h3 id="pfEdu2School">Cuenca Senior High School</h3>
+        <p id="pfEdu2Course" style="font-weight:600;margin:4px 0;">STEM Strand</p>
+        <p class="muted small-text">Cuenca Batangas</p>
+      </div>
+    </div>
 
-        <!-- ================================================================
-             SECTION 4: SKILLS & TECHNOLOGIES (#pf-skills)
-             ================================================================ -->
+    <div class="pf-edu-item">
+      <div class="pf-edu-num">03</div>
+      <div class="pf-edu-card">
+        <div class="card-header-row" style="margin-bottom:6px;">
+          <span class="pf-eyebrow" style="margin:0;">Previous Education</span>
+          <span class="pf-eyebrow" style="margin:0;" id="pfEdu3Year">2019</span>
+        </div>
+        <h3 id="pfEdu3School">Fermin Laroza National High School Name</h3>
+        <p id="pfEdu3Course" style="font-weight:600;margin:4px 0;">High School</p>
+        <p class="muted small-text">Dita Cuenca Batangas</p>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+        <!-- SECTION 4: SKILLS & TECHNOLOGIES (#pf-skills) -->
         <section id="pf-skills" class="pf-section">
           <div class="pf-section-header">
             <span class="pf-eyebrow">My Toolkit</span>
@@ -971,23 +964,23 @@
               <h3><span style="color:var(--accent);font-size:0.85rem;">01</span> Development skills</h3>
 
               <div class="pf-skill-bar-item">
-                <div class="pf-skill-bar-head"><span>HTML5 &amp; Semantic Structure</span><span class="accent">85%</span></div>
-                <div class="progress-track"><div class="progress-fill" style="width:85%;"></div></div>
-              </div>
-
-              <div class="pf-skill-bar-item">
-                <div class="pf-skill-bar-head"><span>CSS3 (Grid, Flexbox, Responsive UI)</span><span class="accent">80%</span></div>
+                <div class="pf-skill-bar-head"><span>HTML</span><span class="accent">80%</span></div>
                 <div class="progress-track"><div class="progress-fill" style="width:80%;"></div></div>
               </div>
 
               <div class="pf-skill-bar-item">
-                <div class="pf-skill-bar-head"><span>JavaScript (ES6+, DOM, REST API)</span><span class="accent">70%</span></div>
-                <div class="progress-track"><div class="progress-fill" style="width:70%;"></div></div>
+                <div class="pf-skill-bar-head"><span>CSS</span><span class="accent">50%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:50%;"></div></div>
               </div>
 
               <div class="pf-skill-bar-item">
-                <div class="pf-skill-bar-head"><span>Firebase Realtime Database</span><span class="accent">65%</span></div>
-                <div class="progress-track"><div class="progress-fill" style="width:65%;"></div></div>
+                <div class="pf-skill-bar-head"><span>JavaScript</span><span class="accent">40%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:40%;"></div></div>
+              </div>
+
+              <div class="pf-skill-bar-item">
+                <div class="pf-skill-bar-head"><span>Firebase Realtime Database</span><span class="accent">30%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:30%;"></div></div>
               </div>
             </div>
 
@@ -995,30 +988,25 @@
               <div>
                 <h3><span style="color:var(--accent);font-size:0.85rem;">02</span> Tools &amp; focus areas</h3>
                 <div class="skill-tags" style="margin-top:16px;">
-                  <span class="tag">GitHub &amp; Pages</span>
                   <span class="tag">VS Code</span>
                   <span class="tag">Firebase</span>
                   <span class="tag">LocalStorage &amp; JSON</span>
-                  <span class="tag">Responsive Design</span>
-                  <span class="tag">UI/UX Prototyping</span>
                   <span class="tag">Problem Solving</span>
                 </div>
               </div>
 
               <div class="pf-milestone-box">
-                <span style="color:var(--accent);font-size:1.1rem;">✦</span>
+                <span style="color:var(--accent);font-size:1.1rem;">🍀</span>
                 <div>
                   <strong style="display:block;font-size:0.9rem;">Currently focused on</strong>
-                  <span class="muted small-text">Improving JavaScript architecture, cloud database sync, and building complete full-stack web applications.</span>
+                  <span class="muted small-text">Improving my skills in programming.</span>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- ================================================================
-             SECTION 5: PROJECTS (#pf-projects)
-             ================================================================ -->
+        <!-- SECTION 5: PROJECTS (#pf-projects) -->
         <section id="pf-projects" class="pf-section">
           <div class="pf-section-header">
             <span class="pf-eyebrow">Selected Work</span>
@@ -1027,7 +1015,6 @@
           </div>
 
           <div class="pf-projects-grid">
-            <!-- Project 01 / 03 -->
             <article class="pf-proj-card">
               <div class="pf-proj-banner">
                 <span class="pf-proj-index">01 / 03</span>
@@ -1045,7 +1032,6 @@
               </div>
             </article>
 
-            <!-- Project 02 / 03 -->
             <article class="pf-proj-card">
               <div class="pf-proj-banner">
                 <span class="pf-proj-index">02 / 03</span>
@@ -1063,7 +1049,6 @@
               </div>
             </article>
 
-            <!-- Project 03 / 03 -->
             <article class="pf-proj-card">
               <div class="pf-proj-banner">
                 <span class="pf-proj-index">03 / 03</span>
@@ -1083,9 +1068,7 @@
           </div>
         </section>
 
-        <!-- ================================================================
-             SECTION 6: CERTIFICATES & GITHUB (#pf-certificates & #pf-github)
-             ================================================================ -->
+        <!-- SECTION 6: CERTIFICATES & LINKEDIN (#pf-certificates & #pf-linkedin) -->
         <section id="pf-certificates" class="pf-section">
           <div class="pf-section-header">
             <span class="pf-eyebrow">Credentials &amp; Milestones</span>
@@ -1095,7 +1078,7 @@
 
           <div class="pf-cert-box">
             <div style="display:flex;align-items:center;gap:14px;">
-              <div class="pf-float-icon">✦</div>
+              <div class="pf-float-icon">🍀</div>
               <div>
                 <strong style="display:block;">More milestones to come.</strong>
                 <span class="muted small-text">Certificates and training records will be added here as they are completed.</span>
@@ -1104,20 +1087,18 @@
             <span class="pf-pill">IN PROGRESS</span>
           </div>
 
-          <div id="pf-github" class="pf-github-banner">
-            <div class="pf-gh-circle">GH</div>
+          <div id="pf-linkedin" class="pf-linkedin-banner">
+            <div class="pf-li-circle">in</div>
             <div style="flex:1;min-width:220px;">
-              <span class="pf-eyebrow">Code &amp; Collaboration</span>
-              <h3 style="font-size:1.5rem;margin-bottom:6px;">Explore my work on <span class="accent">GitHub.</span></h3>
-              <p class="muted small-text" style="margin-bottom:14px;">Visit my GitHub profile to explore repositories, source code, and the projects I'm working on.</p>
-              <a id="pfGithubLinkBtn" href="https://github.com/deleonantonie11-oss" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Visit GitHub profile ↗</a>
+              <span class="pf-eyebrow">Professional Network</span>
+              <h3 style="font-size:1.5rem;margin-bottom:6px;">Connect with me on <span class="accent">LinkedIn.</span></h3>
+              <p class="muted small-text" style="margin-bottom:14px;">Visit my LinkedIn profile to view my education, skills, and career journey toward becoming a Software Engineer.</p>
+              <a id="pfLinkedinLinkBtn" href="https://www.linkedin.com/in/antonie-de-leon" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Visit LinkedIn profile ↗</a>
             </div>
           </div>
         </section>
 
-        <!-- ================================================================
-             SECTION 7: INTERACTIVE FAQ ("Ask about...")
-             ================================================================ -->
+        <!-- SECTION 7: INTERACTIVE FAQ ("Ask about...") -->
         <section class="pf-section">
           <div class="pf-section-header">
             <span class="pf-eyebrow">A Quick Introduction</span>
@@ -1128,7 +1109,7 @@
           <div class="pf-faq-list" id="pfFaqList">
             <div class="pf-faq-item open">
               <button type="button" class="pf-faq-q">What technologies do you focus on right now? <span>+</span></button>
-              <div class="pf-faq-a">I focus on HTML5, CSS3, Vanilla JavaScript, GitHub Pages deployment, and Firebase Realtime Database for building fast, cross-device web apps.</div>
+              <div class="pf-faq-a">I focus on HTML5, CSS3, Vanilla JavaScript, and Firebase Realtime Database for building fast, cross-device web apps.</div>
             </div>
             <div class="pf-faq-item">
               <button type="button" class="pf-faq-q">What is your favorite project so far? <span>+</span></button>
@@ -1136,14 +1117,12 @@
             </div>
             <div class="pf-faq-item">
               <button type="button" class="pf-faq-q">Are you open to collaborations or freelance web projects? <span>+</span></button>
-              <div class="pf-faq-a">Yes! Feel free to send a message using the contact form below or connect with me via GitHub and email.</div>
+              <div class="pf-faq-a">Yes! Feel free to send a message using the contact form below or connect with me via LinkedIn and email.</div>
             </div>
           </div>
         </section>
 
-        <!-- ================================================================
-             SECTION 8: CONTACT (#pf-contact)
-             ================================================================ -->
+        <!-- SECTION 8: CONTACT (#pf-contact) -->
         <section id="pf-contact" class="pf-section">
           <div class="pf-contact-grid">
             <div>
@@ -1161,10 +1140,10 @@
                 </div>
 
                 <div class="pf-contact-item">
-                  <div class="pf-contact-icon">GH</div>
+                  <div class="pf-contact-icon">in</div>
                   <div>
-                    <span class="pf-eyebrow" style="margin:0;">GitHub</span>
-                    <div id="pfContactGhText" style="font-weight:700;">github.com/deleonantonie11-oss</div>
+                    <span class="pf-eyebrow" style="margin:0;">LinkedIn</span>
+                    <div id="pfContactLiText" style="font-weight:700;">linkedin.com/in/antonie-de-leon</div>
                   </div>
                 </div>
 
@@ -1269,8 +1248,8 @@
             <input type="text" id="edEmail" class="input" />
           </div>
           <div class="form-group">
-            <label>GitHub Username</label>
-            <input type="text" id="edGithub" class="input" />
+            <label>LinkedIn Username / URL</label>
+            <input type="text" id="edLinkedin" class="input" placeholder="antonie-de-leon" />
           </div>
         </div>
         <div class="form-actions">
@@ -1314,7 +1293,7 @@
         }, 120);
       }
 
-      // 2. Highlight active subnav tab while scrolling (mobile scroll-safe)
+      // 2. Highlight active subnav tab while scrolling (fixed for nested #pf-linkedin)
       const navContainer = document.querySelector(".pf-subnav-links");
       const navLinks = document.querySelectorAll(".pf-subnav-links a");
       const sections = Array.from(navLinks)
@@ -1322,13 +1301,21 @@
         .filter(Boolean);
 
       let lastActiveHref = "";
-      window.addEventListener("scroll", () => {
-        let currentId = "";
+      function updateActiveSubnav() {
+        let currentId = sections[0] ? "#" + sections[0].id : "";
+
         sections.forEach((sec) => {
-          if (window.scrollY >= sec.offsetTop - 160) {
+          const rect = sec.getBoundingClientRect();
+          if (rect.top <= 180) {
             currentId = "#" + sec.id;
           }
         });
+
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 20) {
+          const lastSec = sections[sections.length - 1];
+          if (lastSec) currentId = "#" + lastSec.id;
+        }
+
         if (!currentId || currentId === lastActiveHref) return;
         lastActiveHref = currentId;
 
@@ -1340,7 +1327,10 @@
             navContainer.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
           }
         });
-      }, { passive: true });
+      }
+
+      window.addEventListener("scroll", updateActiveSubnav, { passive: true });
+      updateActiveSubnav();
 
       // 3. FAQ Accordion toggle
       document.getElementById("pfFaqList")?.addEventListener("click", (e) => {
@@ -1348,6 +1338,18 @@
         if (!btn) return;
         btn.parentElement.classList.toggle("open");
       });
+
+      function normalizeLinkedinUrl(raw) {
+        const val = (raw || "").trim() || "antonie-de-leon";
+        if (val.startsWith("http://") || val.startsWith("https://")) {
+          return { url: val, label: val.replace(/^https?:\/\/(www\.)?/, "") };
+        }
+        const cleanUser = val.replace(/^(www\.)?linkedin\.com\/in\//i, "").replace(/^\/+|\/+$/g, "");
+        return {
+          url: `https://www.linkedin.com/in/${cleanUser}`,
+          label: `linkedin.com/in/${cleanUser}`
+        };
+      }
 
       // 4. Apply saved portfolio custom details from appState (synced via Firebase)
       function renderCustomPortfolioData() {
@@ -1371,18 +1373,20 @@
         set("pfArchNameLabel", full);
         set("pfAboutInitials", initials);
         set("pfAboutHeadline", `I'm ${first}, a student developer who enjoys turning ideas into working projects.`);
-        set("pfEdu1School", d.school1 || "College / University Name");
-        set("pfEdu1Course", d.course1 || "Bachelor of Science in Information Technology");
+        set("pfEdu1School", d.school1 || "Lipa City Colleges");
+        set("pfEdu1Course", d.course1 || "Bachelor of Science in Computer Science");
         set("pfEdu2School", d.school2 || "Senior High School");
         set("pfEdu2Course", d.course2 || "ICT / STEM Strand");
         set("pfFaqNameSpan", `${first}.`);
         set("pfContactEmailText", d.email || "deleonantonie11@gmail.com");
         set("pfContactFbText", full);
 
-        const ghUser = d.github || "deleonantonie11-oss";
-        set("pfContactGhText", `github.com/${ghUser}`);
-        const ghBtn = document.getElementById("pfGithubLinkBtn");
-        if (ghBtn) ghBtn.href = `https://github.com/${ghUser}`;
+        const li = normalizeLinkedinUrl(d.linkedin);
+        set("pfContactLiText", li.label);
+        const liBtn = document.getElementById("pfLinkedinLinkBtn");
+        if (liBtn) liBtn.href = li.url;
+        const heroLiBtn = document.getElementById("pfHeroLinkedinBtn");
+        if (heroLiBtn) heroLiBtn.href = li.url;
 
         const photoUrl = (d.photoUrl || "").trim();
         const heroImg = document.getElementById("pfPortraitImg");
@@ -1401,23 +1405,27 @@
 
       renderCustomPortfolioData();
 
-      // 5. Portfolio Customizer Modal
+      // 5. Portfolio Customizer Modal (Owner Only)
       const modal = document.getElementById("pfEditorModal");
       document.getElementById("openPortfolioEditorBtn")?.addEventListener("click", () => {
+        if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) {
+          showToast("View-Only Mode: Please login as Owner to edit portfolio.");
+          return;
+        }
         const d = appState.portfolioDetails || {};
         document.getElementById("edFirstName").value = d.firstName || "Antonie";
         document.getElementById("edLastName").value = d.lastName || "De Leon";
         document.getElementById("edBadge1").value = d.badge1 || "FIRST-YEAR COLLEGE STUDENT";
         document.getElementById("edBadge2").value = d.badge2 || "WEB & SYSTEM BUILDER";
         document.getElementById("edHeroBio").value =
-          d.heroBio || "A student developer interested in web development, cloud-synced personal finance systems, and building practical tools that solve everyday problems.";
-        document.getElementById("edSchool1").value = d.school1 || "College / University Name";
-        document.getElementById("edCourse1").value = d.course1 || "Bachelor of Science in Information Technology";
+          d.heroBio || "A Computer Science student interested in web development and building practical systems that solve everyday problems.";
+        document.getElementById("edSchool1").value = d.school1 || "Lipa City Colleges";
+        document.getElementById("edCourse1").value = d.course1 || "Bachelor of Science in Computer Science";
         document.getElementById("edSchool2").value = d.school2 || "Senior High School";
         document.getElementById("edCourse2").value = d.course2 || "ICT / STEM Strand";
         document.getElementById("edPhotoUrl").value = d.photoUrl || "";
         document.getElementById("edEmail").value = d.email || "deleonantonie11@gmail.com";
-        document.getElementById("edGithub").value = d.github || "deleonantonie11-oss";
+        document.getElementById("edLinkedin").value = d.linkedin || "antonie-de-leon";
         modal.style.display = "flex";
       });
 
@@ -1427,6 +1435,10 @@
 
       document.getElementById("pfEditorForm")?.addEventListener("submit", (e) => {
         e.preventDefault();
+        if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) {
+          showToast("View-Only Mode: Please login as Owner to edit portfolio.");
+          return;
+        }
         appState.portfolioDetails = {
           firstName: document.getElementById("edFirstName").value.trim(),
           lastName: document.getElementById("edLastName").value.trim(),
@@ -1439,7 +1451,7 @@
           course2: document.getElementById("edCourse2").value.trim(),
           photoUrl: document.getElementById("edPhotoUrl").value.trim(),
           email: document.getElementById("edEmail").value.trim(),
-          github: document.getElementById("edGithub").value.trim()
+          linkedin: document.getElementById("edLinkedin").value.trim()
         };
         saveState(appState);
         renderCustomPortfolioData();
