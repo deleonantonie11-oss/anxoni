@@ -1,6 +1,4 @@
-/* ============================================================================
-   CATEGORY 1: THEME VARIABLES (PREMIUM LIGHT BLUE + DARK & LIGHT MODE)
-   ============================================================================ */
+/* 1 */
 :root {
   --bg-main: #040c18;
   --bg-surface: rgba(10, 24, 46, 0.92);
@@ -54,9 +52,7 @@
   --shadow-hover: 0 20px 42px rgba(2, 132, 199, 0.22);
 }
 
-/* ============================================================================
-   CATEGORY 2: BASE RESET, AURORA BACKGROUND & SMOOTH SCROLLBAR
-   ============================================================================ */
+/* 2 */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -154,9 +150,7 @@ a {
   margin: 0 auto;
 }
 
-/* ============================================================================
-   CATEGORY 3: GLASS SIDEBAR & TOPBAR NAVIGATION
-   ============================================================================ */
+/* 3 */
 .sidebar {
   width: 256px;
   flex-shrink: 0;
@@ -384,9 +378,7 @@ a {
   box-shadow: 0 14px 30px var(--accent-glow);
 }
 
-/* ============================================================================
-   CATEGORY 4: GLASS CARDS, ENTRANCE ANIMATIONS, BUTTONS & HOVER EFFECTS
-   ============================================================================ */
+/* 4 */
 @keyframes cardFadeSlideUp {
   0% {
     opacity: 0;
@@ -784,9 +776,7 @@ a {
   align-items: flex-start;
 }
 
-/* ============================================================================
-   CATEGORY 5: FORMS, INPUTS, TOASTS & MOBILE RESPONSIVE FIXES
-   ============================================================================ */
+/* 5 */
 .form-grid {
   display: flex;
   flex-direction: column;
