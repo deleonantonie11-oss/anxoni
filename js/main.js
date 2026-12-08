@@ -877,3 +877,4 @@ if ("serviceWorker" in navigator) {
     });
   });
 }
+
