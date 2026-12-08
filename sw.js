@@ -1,4 +1,4 @@
-const CACHE_NAME = "anxoni-hub-v1";
+const CACHE_NAME = "anxoni-hub-v2";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -20,7 +20,9 @@ const APP_ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(APP_ASSETS.map((url) => cache.add(url)))
+    )
   );
   self.skipWaiting();
 });
@@ -39,7 +41,6 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = event.request.url;
 
-  // 
   if (
     event.request.method !== "GET" ||
     url.includes("firebaseio.com") ||
@@ -48,7 +49,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 
   event.respondWith(
     fetch(event.request)
       .then((response) => {
