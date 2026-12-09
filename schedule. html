@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Class Schedule &amp; Tuition — ANXONI</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="icon" type="image/png" href="l.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="apple-touch-icon" href="l.png" />
+  <style>
+    .sched-hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* MAIN PAGE TABS (CLASS SCHEDULE vs TUITION & BALANCE) */
+    .hub-tabs {
+      display: inline-flex;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 12px;
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-color);
+    }
+
+    .hub-tab {
+      padding: 8px 16px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .hub-tab:hover {
+      color: var(--text-main);
+    }
+
+    .hub-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
+    }
+
+    /* SCHEDULE TABLE */
+    .sched-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      background: var(--bg-surface);
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+    }
+
+    .sched-table {
+      width: 100%;
+      min-width: 860px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .sched-table th {
+      padding: 14px 12px;
+      text-align: left;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--bg-card-solid);
+      border-bottom: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+    }
+
+    .sched-table th:last-child,
+    .sched-table td:last-child {
+      border-right: none;
+    }
+
+    .sched-table th.is-today {
+      background: var(--accent-soft);
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+
+    .sched-table td {
+      vertical-align: top;
+      padding: 12px 10px;
+      min-height: 220px;
+      border-right: 1px solid var(--border-color);
+    }
+
+    .sched-table td.is-today {
+      background: rgba(56, 189, 248, 0.04);
+    }
+
+    /* FOCUS DIMMING + GLOW HOVER */
+    .sched-table tbody:hover .sched-slot {
+      opacity: 0.55;
+    }
+
+    .sched-table tbody .sched-slot:hover {
+      opacity: 1;
+      transform: translateY(-3px) scale(1.015);
+      border-color: var(--accent);
+      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.18), 0 0 0 1px rgba(56, 189, 248, 0.25);
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.1), var(--bg-card-solid));
+    }
+
+    .sched-slot {
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-color);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+
+    .sched-slot[data-type="lab"] { border-left-color: #a855f7; }
+    .sched-slot[data-type="lab"]:hover {
+      border-color: #a855f7;
+      box-shadow: 0 8px 22px rgba(168, 85, 247, 0.2);
+    }
+
+    .sched-slot[data-type="gened"] { border-left-color: #10b981; }
+    .sched-slot[data-type="gened"]:hover {
+      border-color: #10b981;
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.2);
+    }
+
+    .sched-slot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sched-code {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+    }
+
+    .sched-slot[data-type="lab"] .sched-code { color: #c084fc; }
+    .sched-slot[data-type="gened"] .sched-code { color: #34d399; }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .sched-subject {
+      font-size: 0.86rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .sched-time { font-size: 0.75rem; color: var(--text-muted); }
+    .sched-room { font-size: 0.73rem; color: var(--text-muted); }
+
+    .sched-del-btn {
+      opacity: 0;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      cursor: pointer;
+      padding: 0 4px;
+      transition: opacity 0.15s ease, color 0.15s ease;
+    }
+
+    .sched-slot:hover .sched-del-btn,
+    .ledger-row:hover .sched-del-btn {
+      opacity: 1;
+    }
+
+    .sched-del-btn:hover { color: #ef4444; }
+
+    .sched-empty {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      opacity: 0.6;
+      padding: 8px 4px;
+    }
+
+    .sched-tba-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-color);
+      font-size: 0.85rem;
+    }
+
+    /* TUITION & BALANCE SECTION */
+    .tuition-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .tuition-stat {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+
+    .tuition-stat-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .tuition-stat-val {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+
+    .tuition-progress-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+
+    .tuition-bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--bg-card-solid);
+      overflow: hidden;
+      margin-top: 10px;
+      border: 1px solid var(--border-color);
+    }
+
+    .tuition-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #10b981);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    .ledger-table th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--bg-card-solid);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .ledger-table td {
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .ledger-row:hover {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .amt-debit { color: #f87171; font-weight: 700; }
+    .amt-credit { color: #34d399; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+  <div class="app-shell">
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">ANXONI</div>
+          <div class="brand-sub">Portfolio &amp; Finance</div>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <a href="index.html" class="nav-link" data-nav="home">Home / Dashboard</a>
+        <a href="about.html" class="nav-link" data-nav="about">About Me</a>
+        <a href="portfolio.html" class="nav-link" data-nav="portfolio">Portfolio</a>
+        <a href="schedule.html" class="nav-link active" data-nav="schedule">Class Schedule</a>
+        <a href="budget.html" class="nav-link" data-nav="budget">Monthly Budget</a>
+        <a href="salary.html" class="nav-link" data-nav="salary">Salary Calculator</a>
+        <a href="contact.html" class="nav-link" data-nav="contact">Contact</a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="status-pill"><span class="status-dot"></span> Cloud Synced</span>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggle" class="icon-btn mobile-only" type="button" aria-label="Toggle Menu">☰</button>
+          <span id="currentDate" class="date-badge"></span>
+        </div>
+        <div class="topbar-right">
+          <button id="themeToggle" class="btn btn-outline btn-sm" type="button">Light Mode</button>
+          <a href="about.html" class="profile-chip" title="Edit Profile">
+            <span class="avatar-mini">AD</span>
+            <span id="headerName">Antonie De Leon</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- HEADER + TAB SWITCHER -->
+        <section class="card sched-hero">
+          <div>
+            <span class="eyebrow">BS Computer Science · Lipa City Colleges</span>
+            <h1 id="pageMainTitle">Class Schedule</h1>
+            <p id="pageMainSub" class="muted">Monday to Sunday weekly timetable (CS1A).</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;">
+            <div class="hub-tabs" role="tablist">
+              <button type="button" class="hub-tab active" data-view="schedule">Class Schedule</button>
+              <button type="button" class="hub-tab" data-view="tuition">Tuition &amp; Balance</button>
+            </div>
+            <button type="button" id="openAddClassBtn" class="btn btn-primary" data-owner-only="true">+ Add Subject</button>
+            <button type="button" id="openAddTuitionBtn" class="btn btn-primary" data-owner-only="true" style="display:none;">+ Log Payment / Fee</button>
+          </div>
+        </section>
+
+        <!-- TAB 1: MONDAY TO SUNDAY SCHEDULE -->
+        <div id="scheduleTabPane" style="display:flex;flex-direction:column;gap:16px;">
+          <section class="sched-table-wrap">
+            <table class="sched-table" aria-label="Monday to Sunday Class Schedule">
+              <thead>
+                <tr id="schedTableHead"></tr>
+              </thead>
+              <tbody>
+                <tr id="schedTableBody"></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="sched-tba-bar">
+            <span><strong>TBA / Unscheduled:</strong> <span class="sched-code">CS1A-PATHFIT2</span> (Time, day &amp; instructor to be announced)</span>
+            <span class="muted">Click <strong>+ Add Subject</strong> once the schedule is posted.</span>
+          </section>
+        </div>
+
+        <!-- TAB 2: TUITION FEE & ACCOUNT BALANCES -->
+        <div id="tuitionTabPane" style="display:none;flex-direction:column;gap:16px;">
+          <!-- SEMESTER FILTER -->
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div class="hub-tabs" id="semFilterTabs">
+              <button type="button" class="hub-tab active" data-sem="1st Sem SY 26-27">1st Sem SY 26-27</button>
+              <button type="button" class="hub-tab" data-sem="2nd Sem SY 26-27">2nd Sem SY 26-27</button>
+            </div>
+            <span id="tuitionStatusBadge" class="status-pill">Fully Paid</span>
+          </div>
+
+          <!-- SUMMARY CARDS -->
+          <section class="tuition-summary-grid">
+            <div class="tuition-stat">
+              <div class="tuition-stat-label">Total Assessment (Debit)</div>
+              <div class="tuition-stat-val" id="tuitionTotalDebit">₱17,000.00</div>
+            </div>
+            <div class="tuition-stat">
+              <div class="tuition-stat-label">Total Paid (Credit)</div>
+              <div class="tuition-stat-val" id="tuitionTotalCredit" style="color:#34d399;">₱17,000.00</div>
+            </div>
+            <div class="tuition-stat">
+              <div class="tuition-stat-label">Remaining Balance</div>
+              <div class="tuition-stat-val" id="tuitionBalance">₱0.00</div>
+            </div>
+          </section>
+
+          <!-- PAYMENT PROGRESS BAR -->
+          <section class="tuition-progress-wrap">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;">
+              <strong>Payment Progress</strong>
+              <span id="tuitionProgressPct" style="color:var(--accent);font-weight:800;">100%</span>
+            </div>
+            <div class="tuition-bar-track">
+              <div id="tuitionBarFill" class="tuition-bar-fill" style="width:100%;"></div>
+            </div>
+          </section>
+
+          <!-- LEDGER TABLE -->
+          <section class="sched-table-wrap">
+            <table class="ledger-table" aria-label="Account Balances Ledger">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Description</th>
+                  <th style="text-align:right;">Debit (Fee)</th>
+                  <th style="text-align:right;">Credit (Paid)</th>
+                  <th style="width:48px;"></th>
+                </tr>
+              </thead>
+              <tbody id="tuitionLedgerBody"></tbody>
+            </table>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ADD SUBJECT MODAL -->
+  <div id="addClassModal" style="display:none;position:fixed;inset:0;background:rgba(2,10,23,0.75);backdrop-filter:blur(4px);z-index:11000;align-items:center;justify-content:center;padding:16px;">
+    <div class="card" style="width:100%;max-width:460px;">
+      <div class="card-header-row" style="margin-bottom:12px;">
+        <h2>Add Subject</h2>
+        <button type="button" id="closeAddClassBtn" class="icon-btn">✕</button>
+      </div>
+      <form id="addClassForm" class="form-grid">
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label for="clsDay">Day</label>
+            <select id="clsDay" class="input" required>
+              <option value="Monday">Monday</option>
+              <option value="Tuesday">Tuesday</option>
+              <option value="Wednesday">Wednesday</option>
+              <option value="Thursday">Thursday</option>
+              <option value="Friday">Friday</option>
+              <option value="Saturday">Saturday</option>
+              <option value="Sunday">Sunday</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="clsCode">Subject Code</label>
+            <input type="text" id="clsCode" class="input" placeholder="e.g. CS1A-PATHFIT2" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="clsName">Subject Title</label>
+          <input type="text" id="clsName" class="input" placeholder="e.g. Physical Activity Towards Health & Fitness 2" required />
+        </div>
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label for="clsStart">Start Time</label>
+            <input type="time" id="clsStart" class="input" required />
+          </div>
+          <div class="form-group">
+            <label for="clsEnd">End Time</label>
+            <input type="time" id="clsEnd" class="input" required />
+          </div>
+        </div>
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label for="clsRoom">Room / Lab (Optional)</label>
+            <input type="text" id="clsRoom" class="input" placeholder="e.g. ComLab 1" />
+          </div>
+          <div class="form-group">
+            <label for="clsProf">Instructor</label>
+            <input type="text" id="clsProf" class="input" placeholder="e.g. E. Guavez" />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save</button>
+          <button type="button" id="cancelAddClassBtn" class="btn btn-outline">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADD TUITION / PAYMENT MODAL -->
+  <div id="addTuitionModal" style="display:none;position:fixed;inset:0;background:rgba(2,10,23,0.75);backdrop-filter:blur(4px);z-index:11000;align-items:center;justify-content:center;padding:16px;">
+    <div class="card" style="width:100%;max-width:460px;">
+      <div class="card-header-row" style="margin-bottom:12px;">
+        <h2>Log Tuition Fee or Payment</h2>
+        <button type="button" id="closeAddTuitionBtn" class="icon-btn">✕</button>
+      </div>
+      <form id="addTuitionForm" class="form-grid">
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label for="tuiSem">Semester</label>
+            <select id="tuiSem" class="input" required>
+              <option value="2nd Sem SY 26-27">2nd Sem SY 26-27</option>
+              <option value="1st Sem SY 26-27">1st Sem SY 26-27</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="tuiType">Entry Type</label>
+            <select id="tuiType" class="input" required>
+              <option value="credit">Payment (Credit)</option>
+              <option value="debit">Assessment / Fee (Debit)</option>
+            </select>
+          </div>
+        </div>
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label for="tuiDate">Date</label>
+            <input type="date" id="tuiDate" class="input" required />
+          </div>
+          <div class="form-group">
+            <label for="tuiAmount">Amount (₱)</label>
+            <input type="number" step="0.01" min="0" id="tuiAmount" class="input" placeholder="e.g. 3000.00" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="tuiDesc">Description</label>
+          <input type="text" id="tuiDesc" class="input" placeholder="e.g. TUITION / MISCELLANEOUS FEE" required />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Entry</button>
+          <button type="button" id="cancelAddTuitionBtn" class="btn btn-outline">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+      let activeSemester = "1st Sem SY 26-27";
+
+      const DEFAULT_CS1A_SCHEDULE = [
+        { id: 101, day: "Monday", code: "CS1A-DISCRETE1", name: "Discrete Structures 1", start: "10:10", end: "11:40", room: "", prof: "TBA" },
+        { id: 102, day: "Monday", code: "CS1A-OOP LEC", name: "Object-Oriented Programming (Lec)", start: "10:10", end: "12:10", room: "", prof: "E. Guavez" },
+        { id: 103, day: "Monday", code: "CS1A-INTERPROG LEC", name: "Intermediate Programming (Lec)", start: "14:00", end: "16:00", room: "", prof: "Joyce De Torres" },
+        { id: 201, day: "Tuesday", code: "CS1A-MATHMOD", name: "Mathematics in the Modern World", start: "08:30", end: "10:00", room: "", prof: "J. Daguismol" },
+        { id: 202, day: "Tuesday", code: "CS1A-PURPCOM", name: "Purposive Communication", start: "10:10", end: "11:40", room: "", prof: "C. Factor" },
+        { id: 203, day: "Tuesday", code: "CS1A-NSTP2", name: "National Service Training Program 2", start: "12:20", end: "15:20", room: "", prof: "D. Comia" },
+        { id: 301, day: "Wednesday", code: "CS1A-DISCRETE1", name: "Discrete Structures 1", start: "10:10", end: "11:40", room: "", prof: "TBA" },
+        { id: 302, day: "Wednesday", code: "CS1A-OOP LAB", name: "Object-Oriented Programming (Lab)", start: "10:10", end: "13:10", room: "", prof: "E. Guavez" },
+        { id: 303, day: "Wednesday", code: "CS1A-INTERPROG LAB", name: "Intermediate Programming (Lab)", start: "14:00", end: "17:00", room: "", prof: "Joyce De Torres" },
+        { id: 401, day: "Thursday", code: "CS1A-MATHMOD", name: "Mathematics in the Modern World", start: "08:30", end: "10:00", room: "", prof: "J. Daguismol" },
+        { id: 402, day: "Thursday", code: "CS1A-PURPCOM", name: "Purposive Communication", start: "10:10", end: "11:40", room: "", prof: "C. Factor" },
+        { id: 403, day: "Thursday", code: "CS1A-NSTP2", name: "National Service Training Program 2", start: "12:20", end: "15:20", room: "", prof: "D. Comia" }
+      ];
+
+      const DEFAULT_TUITION_LEDGER = [
+        { id: 1, sem: "1st Sem SY 26-27", date: "2026-05-04", desc: "TUITION FEE", debit: 11500.13, credit: 0 },
+        { id: 2, sem: "1st Sem SY 26-27", date: "2026-05-04", desc: "MISCELLANEOUS FEE", debit: 5499.87, credit: 0 },
+        { id: 3, sem: "1st Sem SY 26-27", date: "2026-05-05", desc: "TUITION", debit: 0, credit: 5500.00 },
+        { id: 4, sem: "1st Sem SY 26-27", date: "2026-06-30", desc: "TUITION", debit: 0, credit: 1000.00 },
+        { id: 5, sem: "1st Sem SY 26-27", date: "2026-08-25", desc: "TUITION", debit: 0, credit: 3000.00 },
+        { id: 6, sem: "1st Sem SY 26-27", date: "2026-10-19", desc: "TUITION", debit: 0, credit: 2500.00 },
+        { id: 7, sem: "1st Sem SY 26-27", date: "2026-11-18", desc: "TUITION", debit: 0, credit: 4000.00 },
+        { id: 8, sem: "1st Sem SY 26-27", date: "2026-11-25", desc: "TUITION", debit: 0, credit: 1000.00 }
+      ];
+
+      function formatPeso(num) {
+        return "₱" + Number(num || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function formatDisplayDate(iso) {
+        if (!iso) return "";
+        const [y, m, d] = iso.split("-");
+        return y && m && d ? `${m}/${d}/${y}` : iso;
+      }
+
+      function formatTime12(time24) {
+        if (!time24) return "";
+        const [hStr, mStr] = time24.split(":");
+        let h = parseInt(hStr, 10);
+        const ampm = h >= 12 ? "PM" : "AM";
+        h = h % 12 || 12;
+        return `${h}:${mStr} ${ampm}`;
+      }
+
+      function isClassLive(day, start, end) {
+        const now = new Date();
+        const todayName = now.toLocaleDateString("en-US", { weekday: "long" });
+        if (day !== todayName || !start || !end) return false;
+        const curMins = now.getHours() * 60 + now.getMinutes();
+        const [sh, sm] = start.split(":").map(Number);
+        const [eh, em] = end.split(":").map(Number);
+        return curMins >= sh * 60 + sm && curMins <= eh * 60 + em;
+      }
+
+      function getSlotType(code) {
+        const c = (code || "").toUpperCase();
+        if (c.includes("LAB")) return "lab";
+        if (c.includes("MATH") || c.includes("PURP") || c.includes("NSTP") || c.includes("PATHFIT")) return "gened";
+        return "lec";
+      }
+
+      function getScheduleList() {
+        if (!Array.isArray(appState.classSchedule) || appState.classSchedule.length === 0) {
+          appState.classSchedule = DEFAULT_CS1A_SCHEDULE.slice();
+          saveState(appState);
+        }
+        return appState.classSchedule;
+      }
+
+      function getTuitionList() {
+        if (!Array.isArray(appState.tuitionLedger) || appState.tuitionLedger.length === 0) {
+          appState.tuitionLedger = DEFAULT_TUITION_LEDGER.slice();
+          saveState(appState);
+        }
+        return appState.tuitionLedger;
+      }
+
+      function renderTable() {
+        const list = getScheduleList();
+        const todayName = new Date().toLocaleDateString("en-US", { weekday: "long" });
+        const canEdit = typeof isOwnerAuthenticated === "function" ? isOwnerAuthenticated() : true;
+
+        const headRow = document.getElementById("schedTableHead");
+        const bodyRow = document.getElementById("schedTableBody");
+        if (!headRow || !bodyRow) return;
+
+        headRow.innerHTML = DAYS.map(
+          (day) => `<th class="${day === todayName ? "is-today" : ""}">${day}</th>`
+        ).join("");
+
+        bodyRow.innerHTML = DAYS.map((day) => {
+          const dayItems = list
+            .filter((item) => item.day === day)
+            .sort((a, b) => (a.start || "").localeCompare(b.start || ""));
+
+          const slotsHtml = dayItems.length
+            ? dayItems
+                .map((c) => {
+                  const live = isClassLive(c.day, c.start, c.end);
+                  return `
+                  <div class="sched-slot" data-type="${getSlotType(c.code)}">
+                    <div class="sched-slot-top">
+                      <span class="sched-code">${c.code}</span>
+                      <div style="display:flex;align-items:center;gap:4px;">
+                        ${live ? `<span class="live-badge">● ONGOING</span>` : ""}
+                        ${canEdit ? `<button type="button" class="sched-del-btn" data-del-id="${c.id}" title="Delete">✕</button>` : ""}
+                      </div>
+                    </div>
+                    <div class="sched-subject">${c.name}</div>
+                    <div class="sched-time">${formatTime12(c.start)} – ${formatTime12(c.end)}</div>
+                    ${c.prof ? `<div class="sched-room">👤 ${c.prof}</div>` : ""}
+                    ${c.room ? `<div class="sched-room">📍 ${c.room}</div>` : ""}
+                  </div>
+                `;
+                })
+                .join("")
+            : `<div class="sched-empty">—</div>`;
+
+          return `<td class="${day === todayName ? "is-today" : ""}">${slotsHtml}</td>`;
+        }).join("");
+      }
+
+      function renderTuition() {
+        const all = getTuitionList();
+        const rows = all
+          .filter((item) => item.sem === activeSemester)
+          .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+
+        const totalDebit = rows.reduce((sum, r) => sum + Number(r.debit || 0), 0);
+        const totalCredit = rows.reduce((sum, r) => sum + Number(r.credit || 0), 0);
+        const balance = Math.max(0, totalDebit - totalCredit);
+        const pct = totalDebit > 0 ? Math.min(100, Math.round((totalCredit / totalDebit) * 100)) : 0;
+
+        document.getElementById("tuitionTotalDebit").textContent = formatPeso(totalDebit);
+        document.getElementById("tuitionTotalCredit").textContent = formatPeso(totalCredit);
+        const balEl = document.getElementById("tuitionBalance");
+        balEl.textContent = formatPeso(balance);
+        balEl.style.color = balance === 0 && totalDebit > 0 ? "#34d399" : "#f87171";
+
+        document.getElementById("tuitionProgressPct").textContent = `${pct}%`;
+        document.getElementById("tuitionBarFill").style.width = `${pct}%`;
+
+        const statusBadge = document.getElementById("tuitionStatusBadge");
+        if (totalDebit === 0) {
+          statusBadge.textContent = "No Assessment Logged";
+        } else if (balance === 0) {
+          statusBadge.textContent = "Fully Paid (₱0.00 Balance)";
+        } else {
+          statusBadge.textContent = `Remaining: ${formatPeso(balance)}`;
+        }
+
+        const canEdit = typeof isOwnerAuthenticated === "function" ? isOwnerAuthenticated() : true;
+        const tbody = document.getElementById("tuitionLedgerBody");
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="5" class="muted" style="text-align:center;padding:24px;">No tuition or payment entries logged for ${activeSemester} yet.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows
+          .map(
+            (r) => `
+            <tr class="ledger-row">
+              <td>${formatDisplayDate(r.date)}</td>
+              <td><strong>${r.desc}</strong></td>
+              <td style="text-align:right;" class="amt-debit">${r.debit > 0 ? formatPeso(r.debit) : "—"}</td>
+              <td style="text-align:right;" class="amt-credit">${r.credit > 0 ? formatPeso(r.credit) : "—"}</td>
+              <td style="text-align:right;">
+                ${canEdit ? `<button type="button" class="sched-del-btn" data-tui-del="${r.id}" title="Delete entry">✕</button>` : ""}
+              </td>
+            </tr>
+          `
+          )
+          .join("");
+      }
+
+      // MAIN VIEW SWITCHER (SCHEDULE vs TUITION)
+      document.querySelectorAll(".hub-tabs[role='tablist'] .hub-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const view = btn.dataset.view;
+          document.querySelectorAll(".hub-tabs[role='tablist'] .hub-tab").forEach((b) => b.classList.toggle("active", b === btn));
+          const isSched = view === "schedule";
+          document.getElementById("scheduleTabPane").style.display = isSched ? "flex" : "none";
+          document.getElementById("tuitionTabPane").style.display = isSched ? "none" : "flex";
+          document.getElementById("openAddClassBtn").style.display = isSched ? "" : "none";
+          document.getElementById("openAddTuitionBtn").style.display = isSched ? "none" : "";
+          document.getElementById("pageMainTitle").textContent = isSched ? "Class Schedule" : "Tuition & Account Balances";
+          document.getElementById("pageMainSub").textContent = isSched
+            ? "Monday to Sunday weekly timetable (CS1A)."
+            : "LCC Student Portal fee assessments and installment payment tracker.";
+        });
+      });
+
+      // SEMESTER FILTER TABS
+      document.getElementById("semFilterTabs")?.addEventListener("click", (e) => {
+        const btn = e.target.closest(".hub-tab");
+        if (!btn) return;
+        activeSemester = btn.dataset.sem;
+        document.querySelectorAll("#semFilterTabs .hub-tab").forEach((b) => b.classList.toggle("active", b === btn));
+        renderTuition();
+      });
+
+      // DELETE SCHEDULE ITEM
+      document.getElementById("schedTableBody")?.addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-del-id]");
+        if (!delBtn) return;
+        if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) {
+          showToast("View-Only Mode: Login as Owner to delete classes.");
+          return;
+        }
+        const id = Number(delBtn.dataset.delId);
+        appState.classSchedule = getScheduleList().filter((c) => c.id !== id);
+        saveState(appState);
+        renderTable();
+        showToast("Subject removed.");
+      });
+
+      // DELETE TUITION ENTRY
+      document.getElementById("tuitionLedgerBody")?.addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-tui-del]");
+        if (!delBtn) return;
+        if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) {
+          showToast("View-Only Mode: Login as Owner to delete entries.");
+          return;
+        }
+        const id = Number(delBtn.dataset.tuiDel);
+        appState.tuitionLedger = getTuitionList().filter((r) => r.id !== id);
+        saveState(appState);
+        renderTuition();
+        showToast("Entry removed.");
+      });
+
+      // ADD SUBJECT MODAL
+      const classModal = document.getElementById("addClassModal");
+      document.getElementById("openAddClassBtn")?.addEventListener("click", () => {
+        if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) {
+          showToast("View-Only Mode: Login as Owner to add classes.");
+          return;
+        }
+        classModal.style.display = "flex";
+      });
+      document.getElementById("closeAddClassBtn")?.addEventListener("click", () => (classModal.style.display = "none"));
+      document.getElementById("cancelAddClassBtn")?.addEventListener("click", () => (classModal.style.display = "none"));
+
+      document.getElementById("addClassForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) return;
+        appState.classSchedule = getScheduleList();
+        appState.classSchedule.push({
+          id: Date.now(),
+          day: document.getElementById("clsDay").value,
+          code: document.getElementById("clsCode").value.trim().toUpperCase(),
+          name: document.getElementById("clsName").value.trim(),
+          start: document.getElementById("clsStart").value,
+          end: document.getElementById("clsEnd").value,
+          room: document.getElementById("clsRoom").value.trim(),
+          prof: document.getElementById("clsProf").value.trim()
+        });
+        saveState(appState);
+        e.target.reset();
+        classModal.style.display = "none";
+        renderTable();
+        showToast("Class schedule saved!");
+      });
+
+      // ADD TUITION MODAL
+      const tuitionModal = document.getElementById("addTuitionModal");
+      document.getElementById("openAddTuitionBtn")?.addEventListener("click", () => {
+        if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) {
+          showToast("View-Only Mode: Login as Owner to log tuition entries.");
+          return;
+        }
+        document.getElementById("tuiSem").value = activeSemester;
+        document.getElementById("tuiDate").valueAsDate = new Date();
+        tuitionModal.style.display = "flex";
+      });
+      document.getElementById("closeAddTuitionBtn")?.addEventListener("click", () => (tuitionModal.style.display = "none"));
+      document.getElementById("cancelAddTuitionBtn")?.addEventListener("click", () => (tuitionModal.style.display = "none"));
+
+      document.getElementById("addTuitionForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) return;
+        const type = document.getElementById("tuiType").value;
+        const amt = parseFloat(document.getElementById("tuiAmount").value) || 0;
+        const sem = document.getElementById("tuiSem").value;
+
+        appState.tuitionLedger = getTuitionList();
+        appState.tuitionLedger.push({
+          id: Date.now(),
+          sem,
+          date: document.getElementById("tuiDate").value,
+          desc: document.getElementById("tuiDesc").value.trim().toUpperCase(),
+          debit: type === "debit" ? amt : 0,
+          credit: type === "credit" ? amt : 0
+        });
+        saveState(appState);
+        activeSemester = sem;
+        document.querySelectorAll("#semFilterTabs .hub-tab").forEach((b) => b.classList.toggle("active", b.dataset.sem === sem));
+        e.target.reset();
+        tuitionModal.style.display = "none";
+        renderTuition();
+        showToast("Tuition ledger updated!");
+      });
+
+      renderTable();
+      renderTuition();
+      window.addEventListener("appStateSynced", () => {
+        renderTable();
+        renderTuition();
+      });
+    });
+  </script>
+</body>
+</html>
