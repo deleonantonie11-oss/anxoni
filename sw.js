@@ -1,9 +1,10 @@
-const CACHE_NAME = "anxoni-hub-v2";
+const CACHE_NAME = "anxoni-hub-v5";
 const APP_ASSETS = [
   "./",
   "./index.html",
   "./about.html",
   "./portfolio.html",
+  "./schedule.html",
   "./budget.html",
   "./salary.html",
   "./contact.html",
@@ -59,3 +60,4 @@ self.addEventListener("fetch", (event) => {
       .catch(() => caches.match(event.request))
   );
 });
+
