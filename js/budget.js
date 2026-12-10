@@ -148,6 +148,49 @@ function revertTransactionEffect(tx) {
   }
 }
 
+function isTuitionExpense(category, description) {
+  return (
+    String(category || "").trim().toLowerCase() === "tuition" ||
+    String(description || "").toLowerCase().includes("tuition")
+  );
+}
+
+function syncTuitionFromExpense(tx) {
+  appState.tuitionLedger = appState.tuitionLedger || [];
+  const existingIdx = appState.tuitionLedger.findIndex((r) => String(r.txId) === String(tx.id));
+
+  if (tx.type === "expense" && isTuitionExpense(tx.category, tx.description)) {
+    const entryData = {
+      sem: existingIdx !== -1 ? appState.tuitionLedger[existingIdx].sem : "2nd Sem SY 26-27",
+      date: tx.date,
+      desc: (tx.description || "TUITION").toUpperCase(),
+      debit: 0,
+      credit: Number(tx.amount) || 0,
+      accountId: tx.accountId,
+      txId: tx.id
+    };
+
+    if (existingIdx !== -1) {
+      appState.tuitionLedger[existingIdx] = {
+        ...appState.tuitionLedger[existingIdx],
+        ...entryData
+      };
+    } else {
+      appState.tuitionLedger.push({
+        id: Number(tx.id) + 1,
+        ...entryData
+      });
+    }
+  } else if (existingIdx !== -1) {
+    appState.tuitionLedger.splice(existingIdx, 1);
+  }
+}
+
+function removeLinkedTuitionEntry(txId) {
+  if (!Array.isArray(appState.tuitionLedger)) return;
+  appState.tuitionLedger = appState.tuitionLedger.filter((r) => String(r.txId) !== String(txId));
+}
+
 function formatTxRow(tx, withActions = true) {
   const sign = tx.type === "income" ? "+" : tx.type === "expense" ? "-" : "⇄";
   const colorCls = tx.type === "income" ? "positive" : tx.type === "expense" ? "negative" : "accent";
@@ -382,7 +425,6 @@ function renderAllCharts() {
 }
 
 function applyBudgetOwnerLock() {
-  // Mark all interactive edit/add forms in budget.html as owner-only
   [
     "accountForm",
     "transferForm",
@@ -636,7 +678,14 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshBudgetModule();
   });
 
-  // Expense Form
+  document.getElementById("cancelEditIncomeBtn")?.addEventListener("click", () => {
+    document.getElementById("editIncomeId").value = "";
+    document.getElementById("incomeForm").reset();
+    document.getElementById("incomeDate").value = todayISO();
+    document.getElementById("cancelEditIncomeBtn").style.display = "none";
+  });
+
+  // Expense Form (2-Way Synced with Tuition & Balance Ledger)
   document.getElementById("expenseForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!guardOwnerAction()) return;
@@ -668,6 +717,7 @@ document.addEventListener("DOMContentLoaded", () => {
         };
         const acc = appState.accounts.find((a) => a.id === accountId);
         if (acc) acc.balance = (Number(acc.balance) || 0) - amount;
+        syncTuitionFromExpense(appState.transactions[idx]);
       }
       document.getElementById("editExpenseId").value = "";
       document.getElementById("cancelEditExpenseBtn").style.display = "none";
@@ -675,7 +725,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       const acc = appState.accounts.find((a) => a.id === accountId);
       if (acc) acc.balance = (Number(acc.balance) || 0) - amount;
-      appState.transactions.push({
+      const newTx = {
         id: Date.now(),
         type: "expense",
         category,
@@ -684,14 +734,23 @@ document.addEventListener("DOMContentLoaded", () => {
         date,
         description,
         notes
-      });
-      showToast("Expense recorded.");
+      };
+      appState.transactions.push(newTx);
+      syncTuitionFromExpense(newTx);
+      showToast(isTuitionExpense(category, description) ? "Tuition expense recorded & synced!" : "Expense recorded.");
     }
 
     saveState(appState);
     e.target.reset();
     document.getElementById("expenseDate").value = todayISO();
     refreshBudgetModule();
+  });
+
+  document.getElementById("cancelEditExpenseBtn")?.addEventListener("click", () => {
+    document.getElementById("editExpenseId").value = "";
+    document.getElementById("expenseForm").reset();
+    document.getElementById("expenseDate").value = todayISO();
+    document.getElementById("cancelEditExpenseBtn").style.display = "none";
   });
 
   // Custom Categories
@@ -775,8 +834,9 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (delId) {
       const idx = appState.transactions.findIndex((t) => String(t.id) === String(delId));
       if (idx === -1) return;
-      if (!confirm("Delete this transaction and adjust account balance?")) return;
+      if (!confirm("Delete this transaction and revert its balance effect?")) return;
       revertTransactionEffect(appState.transactions[idx]);
+      removeLinkedTuitionEntry(appState.transactions[idx].id);
       appState.transactions.splice(idx, 1);
       saveState(appState);
       showToast("Transaction deleted.");
@@ -784,7 +844,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Budgets
+  // Overall & Category Budgets
   document.getElementById("overallBudgetForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!guardOwnerAction()) return;
@@ -792,7 +852,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!Number.isFinite(val) || val < 0) return;
     appState.budgets.overall = val;
     saveState(appState);
-    showToast("Monthly budget updated.");
+    showToast("Overall monthly budget saved.");
     refreshBudgetModule();
   });
 
@@ -802,6 +862,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const cat = document.getElementById("budgetCategorySelect").value;
     const lim = Number(document.getElementById("categoryBudgetLimitInput").value);
     if (!cat || !Number.isFinite(lim) || lim < 0) return;
+    appState.budgets.categories = appState.budgets.categories || {};
     appState.budgets.categories[cat] = lim;
     saveState(appState);
     document.getElementById("categoryBudgetLimitInput").value = "";
@@ -809,33 +870,37 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshBudgetModule();
   });
 
-  // Filter listeners
+  // Transaction History Filters
   ["txSearchInput", "txTypeFilter", "txAccountFilter", "txCategoryFilter", "txDateFilter", "txSortOrder"].forEach((id) => {
     document.getElementById(id)?.addEventListener("input", renderFilteredTransactions);
     document.getElementById(id)?.addEventListener("change", renderFilteredTransactions);
+  });
+
+  document.getElementById("clearTxFiltersBtn")?.addEventListener("click", () => {
+    document.getElementById("txSearchInput").value = "";
+    document.getElementById("txTypeFilter").value = "all";
+    document.getElementById("txAccountFilter").value = "all";
+    document.getElementById("txCategoryFilter").value = "all";
+    document.getElementById("txDateFilter").value = "";
+    document.getElementById("txSortOrder").value = "newest";
+    renderFilteredTransactions();
   });
 
   // Savings Goals
   document.getElementById("goalForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!guardOwnerAction()) return;
-    const name = document.getElementById("goalName").value.trim();
-    const target = Number(document.getElementById("goalTarget").value);
+    const name = document.getElementById("goalNameInput").value.trim();
+    const target = Number(document.getElementById("goalTargetInput").value);
+    const saved = Number(document.getElementById("goalInitialSavedInput").value) || 0;
     if (!name || !isValidAmount(target)) return;
-    appState.savingsGoals.push({ id: "goal-" + Date.now(), name, target, saved: 0 });
+
+    appState.savingsGoals = appState.savingsGoals || [];
+    appState.savingsGoals.push({ id: "goal-" + Date.now(), name, target, saved });
     saveState(appState);
     e.target.reset();
+    document.getElementById("goalInitialSavedInput").value = "0";
     showToast("Savings goal created.");
-    refreshBudgetModule();
-  });
-
-  document.getElementById("savingsGoalsList")?.addEventListener("click", (e) => {
-    const delGoalId = e.target.dataset.delGoal;
-    if (!delGoalId || !guardOwnerAction()) return;
-    if (!confirm("Delete this savings goal?")) return;
-    appState.savingsGoals = (appState.savingsGoals || []).filter((g) => g.id !== delGoalId);
-    saveState(appState);
-    showToast("Savings goal deleted.");
     refreshBudgetModule();
   });
 
@@ -843,33 +908,42 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
     if (!guardOwnerAction()) return;
     const goalId = document.getElementById("contributionGoalSelect").value;
-    const amt = Number(document.getElementById("contributionAmount").value);
-    const srcId = document.getElementById("contributionSourceAccount").value;
-    const goal = appState.savingsGoals.find((g) => g.id === goalId);
-    if (!goal || !isValidAmount(amt)) return;
+    const accId = document.getElementById("contributionSourceAccount").value;
+    const amount = Number(document.getElementById("contributionAmount").value);
+    if (!goalId || !isValidAmount(amount)) return;
 
-    goal.saved = (Number(goal.saved) || 0) + amt;
-    if (srcId && srcId !== "acc-savings") {
-      const srcAcc = appState.accounts.find((a) => a.id === srcId);
-      const savAcc = appState.accounts.find((a) => a.id === "acc-savings");
-      if (srcAcc) srcAcc.balance = (Number(srcAcc.balance) || 0) - amt;
-      if (savAcc) savAcc.balance = (Number(savAcc.balance) || 0) + amt;
-      appState.transactions.push({
-        id: Date.now(),
-        type: "transfer",
-        category: "Savings Goal",
-        accountId: srcId,
-        toAccountId: "acc-savings",
-        amount: amt,
-        date: todayISO(),
-        description: `Goal: ${goal.name}`,
-        notes: ""
-      });
-    }
+    const goal = (appState.savingsGoals || []).find((g) => g.id === goalId);
+    const acc = appState.accounts.find((a) => a.id === accId);
+    if (!goal || !acc) return;
+
+    acc.balance = (Number(acc.balance) || 0) - amount;
+    goal.saved = (Number(goal.saved) || 0) + amount;
+
+    appState.transactions.push({
+      id: Date.now(),
+      type: "transfer",
+      category: "Savings Goal",
+      accountId: accId,
+      toAccountId: "acc-savings",
+      amount,
+      date: todayISO(),
+      description: `Goal: ${goal.name}`,
+      notes: "Savings goal contribution"
+    });
 
     saveState(appState);
     e.target.reset();
-    showToast(`Added ${formatPeso(amt)} to ${goal.name}.`);
+    showToast(`Added ${formatPeso(amount)} to ${goal.name}.`);
+    refreshBudgetModule();
+  });
+
+  document.getElementById("savingsGoalsList")?.addEventListener("click", (e) => {
+    const delId = e.target.dataset.delGoal;
+    if (!delId || !guardOwnerAction()) return;
+    if (!confirm("Delete this savings goal?")) return;
+    appState.savingsGoals = (appState.savingsGoals || []).filter((g) => g.id !== delId);
+    saveState(appState);
+    showToast("Savings goal deleted.");
     refreshBudgetModule();
   });
 
