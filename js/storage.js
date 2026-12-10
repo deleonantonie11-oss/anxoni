@@ -9,6 +9,7 @@ const DEFAULT_EXPENSE_CATEGORIES = [
   "Shopping",
   "Bills & Utilities",
   "Education",
+  "Tuition",
   "Health",
   "Entertainment",
   "Personal Care",
@@ -70,10 +71,10 @@ const DEFAULT_STATE = {
     badge1: "FIRST-YEAR COLLEGE STUDENT",
     badge2: "WEB & SYSTEM BUILDER",
     heroBio: "A student developer interested in web development, cloud-synced personal finance systems, and building practical tools that solve everyday problems.",
-    school1: "College / University Name",
-    course1: "Bachelor of Science in Information Technology",
-    school2: "Senior High School",
-    course2: "ICT / STEM Strand",
+    school1: "Lipa City Colleges",
+    course1: "Bachelor of Science in Computer Science",
+    school2: "Cuenca Senior High School",
+    course2: "STEM Strand",
     photoUrl: "",
     email: "deleonantonie11@gmail.com",
     github: "deleonantonie11-oss"
@@ -90,6 +91,8 @@ const DEFAULT_STATE = {
   customExpenseCategories: [],
   hiddenDefaultExpenseCategories: [],
   transactions: [],
+  classSchedule: [],
+  tuitionLedger: [],
   budgets: {
     overall: 15000,
     categories: {
@@ -211,6 +214,8 @@ function normalizeSyncedState(parsed) {
     customExpenseCategories: Array.isArray(parsed.customExpenseCategories) ? parsed.customExpenseCategories : [],
     hiddenDefaultExpenseCategories: Array.isArray(parsed.hiddenDefaultExpenseCategories) ? parsed.hiddenDefaultExpenseCategories : [],
     transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+    classSchedule: Array.isArray(parsed.classSchedule) ? parsed.classSchedule : [],
+    tuitionLedger: Array.isArray(parsed.tuitionLedger) ? parsed.tuitionLedger : [],
     budgets: {
       ...base.budgets,
       ...(parsed.budgets || {}),
@@ -339,12 +344,12 @@ function refreshActivePageUI() {
     if (typeof renderSavedPayrolls === "function") renderSavedPayrolls();
   }
   if (typeof renderCustomPortfolioData === "function") renderCustomPortfolioData();
+  window.dispatchEvent(new Event("appStateSynced"));
 }
 
 async function pushStateToFirebase(state) {
   if (isRemoteApplying) return;
 
-  // Only authenticated Owner can push changes to Firebase
   const token = await getValidOwnerToken();
   if (!token) {
     updateSyncStatusBadge("Public View-Only", true);
