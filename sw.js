@@ -1,4 +1,4 @@
-const CACHE_NAME = "anxoni-hub-v7";
+const CACHE_NAME = "anxoni-v5-blue";
 const APP_ASSETS = [
   "./",
   "./index.html",
