@@ -1,1066 +1,784 @@
-/* 1 */
-:root {
-  --bg-main: #040c18;
-  --bg-surface: rgba(10, 24, 46, 0.92);
-  --bg-sidebar-mobile: #071428;
-  --bg-card: rgba(15, 34, 64, 0.82);
-  --bg-card-solid: #0f2240;
-  --bg-hover: rgba(30, 64, 114, 0.55);
-  --text-primary: #f0f9ff;
-  --text-muted: #93c5fd;
-  --border-color: rgba(56, 189, 248, 0.24);
+/* ============================================================================
+   CATEGORY 1: GLOBAL STATE, TOASTS & CIRCULAR THEME SWITCHER (DARK / LIGHT)
+   ============================================================================ */
+const appState = loadState();
 
-  --accent: #38bdf8;
-  --accent-2: #06b6d4;
-  --accent-hover: #0ea5e9;
-  --accent-glow: rgba(56, 189, 248, 0.42);
-  --accent-soft: rgba(56, 189, 248, 0.14);
-
-  --positive: #34d399;
-  --warning: #fbbf24;
-  --negative: #f87171;
-  --money-peso-color: #e0f2fe;
-
-  --shadow: 0 14px 36px rgba(2, 8, 20, 0.65);
-  --shadow-hover: 0 22px 46px rgba(56, 189, 248, 0.26);
-  --radius: 18px;
+function showToast(msg) {
+  const container = document.getElementById("toastContainer");
+  if (!container) return;
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
 }
 
-[data-theme="light"] {
-  --bg-main: #e8f5fe;
-  --bg-surface: rgba(255, 255, 255, 0.94);
-  --bg-sidebar-mobile: #f0f9ff;
-  --bg-card: rgba(255, 255, 255, 0.92);
-  --bg-card-solid: #ffffff;
-  --bg-hover: rgba(186, 230, 253, 0.55);
-  --text-primary: #082f49;
-  --text-muted: #0369a1;
-  --border-color: rgba(2, 132, 199, 0.24);
-
-  --accent: #0284c7;
-  --accent-2: #0891b2;
-  --accent-hover: #0369a1;
-  --accent-glow: rgba(2, 132, 199, 0.28);
-  --accent-soft: rgba(2, 132, 199, 0.12);
-
-  --positive: #059669;
-  --warning: #d97706;
-  --negative: #dc2626;
-  --money-peso-color: #0369a1;
-
-  --shadow: 0 12px 30px rgba(2, 132, 199, 0.1);
-  --shadow-hover: 0 20px 42px rgba(2, 132, 199, 0.22);
+function getInitials(name) {
+  const parts = String(name || "AD").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "AD";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-/* 2 */
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--bg-main);
-  color: var(--text-primary);
-  line-height: 1.55;
-  min-height: 100vh;
-  overflow-x: hidden;
-  position: relative;
-  transition: background-color 0.35s ease, color 0.35s ease;
-}
-
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  width: 480px;
-  height: 480px;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 0;
-  filter: blur(90px);
-  opacity: 0.45;
-  animation: auroraFloat 14s ease-in-out infinite alternate;
-}
-
-body::before {
-  top: -120px;
-  left: -100px;
-  background: radial-gradient(circle, var(--accent), transparent 70%);
-}
-
-body::after {
-  bottom: -140px;
-  right: -100px;
-  background: radial-gradient(circle, var(--accent-2), transparent 70%);
-  animation-delay: -7s;
-}
-
-@keyframes auroraFloat {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(45px, 30px) scale(1.12); }
-  100% { transform: translate(-25px, 50px) scale(0.95); }
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: 999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
-}
-
-a {
-  color: inherit;
-}
-
-.app-shell {
-  display: flex;
-  min-height: 100vh;
-  position: relative;
-}
-
-.main-wrapper {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  position: relative;
-  z-index: 1;
-}
-
-.content-area {
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  max-width: 1400px;
-  width: 100%;
-  margin: 0 auto;
-}
-
-/* 3 */
-.sidebar {
-  width: 256px;
-  flex-shrink: 0;
-  background-color: var(--bg-surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-right: 1px solid var(--border-color);
-  padding: 18px 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 18px;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
-  z-index: 25;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease, border-color 0.35s ease;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  border: 1px solid transparent;
-  transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
-}
-
-.brand:hover {
-  background-color: var(--accent-soft);
-  border-color: var(--border-color);
-  transform: translateX(4px);
-}
-
-.brand-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  box-shadow: 0 0 14px var(--accent);
-  animation: pulseGlow 2.2s infinite ease-in-out;
-  flex-shrink: 0;
-}
-
-@keyframes pulseGlow {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 10px var(--accent); }
-  50% { transform: scale(1.28); box-shadow: 0 0 22px var(--accent); }
-}
-
-.brand-title {
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  font-size: 0.98rem;
-  color: var(--text-primary);
-}
-
-.brand-sub {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.nav-link {
-  position: relative;
-  display: block;
-  text-decoration: none;
-  color: var(--text-muted);
-  padding: 11px 14px;
-  border-radius: 12px;
-  font-weight: 500;
-  font-size: 0.92rem;
-  border: 1px solid transparent;
-  overflow: hidden;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-}
-
-.nav-link:hover {
-  background-color: var(--bg-hover);
-  color: var(--text-primary);
-  border-color: var(--border-color);
-  transform: translateX(6px);
-  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.12);
-}
-
-.nav-link.active {
-  background: linear-gradient(90deg, var(--accent-soft), transparent);
-  color: var(--accent);
-  border-color: var(--accent);
-  border-left: 4px solid var(--accent);
-  font-weight: 700;
-  box-shadow: 0 6px 18px var(--accent-soft);
-}
-
-.sidebar-footer {
-  margin-top: auto;
-  padding: 12px 10px 4px;
-}
-
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  padding: 7px 12px;
-  border-radius: 999px;
-  transition: transform 0.2s ease, border-color 0.2s ease;
-}
-
-.status-pill:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent);
-}
-
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--positive);
-  box-shadow: 0 0 8px var(--positive);
-}
-
-.topbar {
-  height: 66px;
-  background-color: var(--bg-surface);
-  border-bottom: 1px solid var(--border-color);
-  padding: 0 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  transition: background-color 0.35s ease, border-color 0.35s ease;
-}
-
-.topbar-left,
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.date-badge {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  padding: 6px 14px;
-  border-radius: 999px;
-  white-space: nowrap;
-  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.date-badge:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 14px var(--accent-soft);
-}
-
-.profile-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  padding: 5px 12px 5px 6px;
-  border-radius: 999px;
-  font-size: 0.84rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease, box-shadow 0.25s ease;
-}
-
-.profile-chip:hover {
-  transform: translateY(-2px) scale(1.02);
-  border-color: var(--accent);
-  box-shadow: 0 8px 20px var(--accent-glow);
-}
-
-.avatar-mini {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  font-size: 0.72rem;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-
-.avatar-lg {
-  width: 68px;
-  height: 68px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  font-size: 1.4rem;
-  font-weight: 800;
-  flex-shrink: 0;
-  box-shadow: 0 10px 24px var(--accent-glow);
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
-}
-
-.avatar-lg:hover {
-  transform: scale(1.09) rotate(-5deg);
-  box-shadow: 0 14px 30px var(--accent-glow);
-}
-
-/* 4 */
-@keyframes cardFadeSlideUp {
-  0% {
-    opacity: 0;
-    transform: translateY(18px) scale(0.985);
+function updateTopbarFormatting() {
+  const isMobile = window.innerWidth <= 860;
+  const dateEl = document.getElementById("currentDate");
+  if (dateEl) {
+    dateEl.textContent = new Date().toLocaleDateString(
+      "en-PH",
+      isMobile
+        ? { month: "short", day: "numeric" }
+        : { weekday: "short", year: "numeric", month: "long", day: "numeric" }
+    );
   }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+
+  const mode = appState.theme === "light" ? "light" : "dark";
+  const btn = document.getElementById("themeToggle");
+  if (btn) {
+    if (isMobile) {
+      btn.textContent = mode === "dark" ? "☀️" : "🌙";
+      btn.setAttribute("aria-label", mode === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode");
+    } else {
+      btn.textContent = mode === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+    }
+  }
+
+  const lockThemeBtn = document.getElementById("lockScreenThemeBtn");
+  if (lockThemeBtn) {
+    lockThemeBtn.textContent = mode === "dark" ? "☀️" : "🌙";
+    lockThemeBtn.setAttribute("aria-label", mode === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode");
   }
 }
 
-.card {
-  background-color: var(--bg-card);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius);
-  padding: 22px;
-  box-shadow: var(--shadow);
-  animation: cardFadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s ease, border-color 0.28s ease, background-color 0.35s ease;
+function applyTheme(theme) {
+  const mode = theme === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", mode);
+  appState.theme = mode;
+  saveState(appState);
+  updateTopbarFormatting();
 }
 
-.content-area > *:nth-child(1) { animation-delay: 0.04s; }
-.content-area > *:nth-child(2) { animation-delay: 0.10s; }
-.content-area > *:nth-child(3) { animation-delay: 0.16s; }
-.content-area > *:nth-child(4) { animation-delay: 0.22s; }
-.content-area > *:nth-child(5) { animation-delay: 0.28s; }
-
-.card:hover {
-  transform: translateY(-4px);
-  border-color: var(--accent);
-  box-shadow: var(--shadow-hover);
-}
-
-.card-header-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.hero-card {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  background:
-    linear-gradient(125deg, var(--accent-soft), transparent 60%),
-    var(--bg-card);
-  border: 1px solid var(--accent);
-}
-
-.hero-profile {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  max-width: 680px;
-}
-
-.eyebrow {
-  color: var(--accent);
-  font-size: 0.76rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-}
-
-.muted {
-  color: var(--text-muted);
-}
-
-.small-text {
-  font-size: 0.84rem;
-}
-
-.link-accent {
-  color: var(--accent);
-  text-decoration: none;
-  font-size: 0.86rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  transition: transform 0.22s ease, letter-spacing 0.22s ease;
-}
-
-.link-accent:hover {
-  transform: translateX(4px);
-  letter-spacing: 0.01em;
-  text-decoration: underline;
-}
-
-.quick-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.btn {
-  position: relative;
-  overflow: hidden;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  text-decoration: none;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  padding: 9px 16px;
-  font-size: 0.86rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
-}
-
-.btn::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
-  transform: skewX(-25deg);
-  transition: left 0.55s ease;
-}
-
-.btn:hover::before {
-  left: 140%;
-}
-
-.btn:hover {
-  transform: translateY(-2px) scale(1.02);
-}
-
-.btn:active {
-  transform: translateY(0) scale(0.97);
-}
-
-.btn-sm {
-  padding: 6px 12px;
-  font-size: 0.8rem;
-}
-
-.btn-primary {
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  color: #ffffff;
-  box-shadow: 0 6px 16px var(--accent-glow);
-}
-
-.btn-primary:hover {
-  box-shadow: 0 10px 26px var(--accent-glow);
-}
-
-.btn-outline {
-  background-color: rgba(56, 189, 248, 0.04);
-  border-color: var(--border-color);
-  color: var(--text-primary);
-}
-
-.btn-outline:hover {
-  background-color: var(--bg-hover);
-  border-color: var(--accent);
-  box-shadow: 0 6px 16px var(--accent-soft);
-}
-
-.btn-danger-outline {
-  background-color: transparent;
-  border-color: rgba(248, 113, 113, 0.45);
-  color: var(--negative);
-}
-
-.btn-danger-outline:hover {
-  background-color: rgba(248, 113, 113, 0.14);
-  border-color: var(--negative);
-}
-
-.icon-btn {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  border-radius: 10px;
-  padding: 7px 12px;
-  font-size: 1.05rem;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
-}
-
-.icon-btn:hover {
-  transform: scale(1.06);
-  border-color: var(--accent);
-  box-shadow: 0 4px 12px var(--accent-glow);
-}
-
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 14px;
-}
-
-.kpi-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  position: relative;
-  overflow: hidden;
-}
-
-.kpi-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  opacity: 0.75;
-}
-
-.kpi-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(120deg, transparent, var(--accent-soft), transparent);
-  transform: translateX(-100%);
-  transition: transform 0.6s ease;
-  pointer-events: none;
-}
-
-.kpi-card:hover::after {
-  transform: translateX(100%);
-}
-
-.kpi-label {
-  font-size: 0.84rem;
-  color: var(--text-muted);
-}
-
-.kpi-value {
-  font-size: 1.48rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.kpi-meta {
-  font-size: 0.78rem;
-}
-
-.positive { color: var(--positive); }
-.negative { color: var(--negative); }
-.warning-text { color: var(--warning); }
-.accent { color: var(--accent); }
-
-.dashboard-split,
-.two-col-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-  gap: 16px;
-}
-
-.three-col-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
-}
-
-.progress-meta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.88rem;
-  margin: 12px 0 8px;
-}
-
-.progress-track {
-  height: 12px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent-hover), var(--accent), var(--accent-2));
-  background-size: 200% 100%;
-  animation: progressShimmer 3s linear infinite;
-  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
-}
-
-@keyframes progressShimmer {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
-}
-
-.stack-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.list-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 14px;
-  border-radius: 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  font-size: 0.88rem;
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
-}
-
-.list-row:hover {
-  transform: translateX(5px);
-  border-color: var(--accent);
-  background-color: var(--bg-hover);
-  box-shadow: 0 4px 14px var(--accent-soft);
-}
-
-.clean-list {
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
-.skill-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.tag {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  padding: 5px 12px;
-  border-radius: 10px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
-}
-
-.tag:hover {
-  transform: translateY(-3px) scale(1.04);
-  border-color: var(--accent);
-  background-color: var(--accent-soft);
-  box-shadow: 0 5px 12px var(--accent-soft);
-}
-
-.portfolio-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-}
-
-.project-thumb {
-  height: 124px;
-  border-radius: 13px;
-  background: linear-gradient(135deg, var(--accent-soft), rgba(6, 182, 212, 0.16), var(--bg-surface));
-  border: 1px solid var(--border-color);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  color: var(--accent);
-  margin-bottom: 12px;
-  transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
-}
-
-.card:hover .project-thumb {
-  transform: scale(1.025);
-  border-color: var(--accent);
-  box-shadow: inset 0 0 24px var(--accent-soft);
-}
-
-.contact-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-}
-
-.contact-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: flex-start;
-}
-
-/* 5 */
-.form-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.form-group label {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.input {
-  width: 100%;
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: 11px;
-  padding: 9px 12px;
-  font-size: 0.9rem;
-  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.2s ease;
-}
-
-.input:hover {
-  border-color: var(--accent);
-}
-
-.input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.form-actions,
-.inline-controls,
-.filter-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
-.divider {
-  border: none;
-  border-top: 1px solid var(--border-color);
-  margin: 16px 0;
-}
-
-.toast-container {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 1200;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.toast {
-  background: var(--bg-card-solid);
-  border: 1px solid var(--accent);
-  color: var(--text-primary);
-  padding: 11px 16px;
-  border-radius: 12px;
-  box-shadow: var(--shadow-hover);
-  font-size: 0.86rem;
-  font-weight: 600;
-  animation: cardFadeSlideUp 0.3s ease;
-}
-
-.mobile-only {
-  display: none;
-}
-
-.sidebar-backdrop {
-  display: none;
-}
-
-@media (max-width: 860px) {
-  .mobile-only {
-    display: inline-flex;
+function toggleThemeWithRipple(event) {
+  const next = appState.theme === "dark" ? "light" : "dark";
+  const btn = event?.currentTarget || document.getElementById("themeToggle");
+
+  if (!document.startViewTransition || !btn) {
+    applyTheme(next);
+    if (typeof renderAllCharts === "function") renderAllCharts();
+    if (typeof renderHomeDashboard === "function") renderHomeDashboard();
+    return;
   }
 
-  /* Backdrop sits BELOW sidebar (900 < 1000) so sidebar is 100% clickable & crisp */
-  .sidebar-backdrop.open {
-    display: block;
-    position: fixed;
-    inset: 0;
-    background: rgba(2, 10, 23, 0.65);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
-    z-index: 900;
+  const r = btn.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  const end = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  );
+
+  const transition = document.startViewTransition(() => {
+    applyTheme(next);
+    if (typeof renderAllCharts === "function") renderAllCharts();
+    if (typeof renderHomeDashboard === "function") renderHomeDashboard();
+  });
+
+  transition.ready.then(() => {
+    document.documentElement.animate(
+      {
+        clipPath: [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${end}px at ${x}px ${y}px)`
+        ]
+      },
+      {
+        duration: 580,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        pseudoElement: "::view-transition-new(root)"
+      }
+    );
+  });
+}
+
+/* ============================================================================
+   CATEGORY 2: SINGLE FULL-SITE LOCK GUARD (UNLOCKS ENTIRE WEBSITE AT ONCE)
+   ============================================================================ */
+function updateAccessModeUI() {
+  const isOwner = typeof isOwnerAuthenticated === "function" && isOwnerAuthenticated();
+  document.body.classList.toggle("site-locked", !isOwner);
+  document.body.classList.toggle("site-unlocked", isOwner);
+
+  const lockScreen = document.getElementById("fullSiteLockScreen");
+  if (lockScreen) {
+    lockScreen.style.display = isOwner ? "none" : "flex";
+    if (!isOwner) {
+      setTimeout(() => document.getElementById("fullLockPasswordInput")?.focus(), 80);
+    }
   }
 
-  .sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 268px;
-    max-width: 80vw;
-    height: 100dvh;
-    background-color: var(--bg-sidebar-mobile);
-    border-right: 1px solid var(--accent);
-    box-shadow: 12px 0 36px rgba(0, 0, 0, 0.55);
-    z-index: 1000;
-    transform: translateX(-105%);
-    pointer-events: auto;
+  const authBtn = document.getElementById("ownerAuthBtn");
+  if (authBtn) {
+    const isMobile = window.innerWidth <= 860;
+    authBtn.textContent = isMobile ? "🔒" : "🔒 Lock Site";
+    authBtn.title = "Lock entire website";
+    authBtn.classList.remove("btn-outline");
+    authBtn.classList.add("btn-primary");
+    authBtn.style.display = isOwner ? "inline-flex" : "none";
   }
 
-  .sidebar.open {
-    transform: translateX(0);
-  }
-
-  .topbar {
-    padding: 0 12px;
-    height: 60px;
-  }
-
-  .date-badge {
-    font-size: 0.74rem;
-    padding: 5px 9px;
-    max-width: 128px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .profile-chip {
-    padding: 4px 10px 4px 5px;
-    font-size: 0.78rem;
-  }
-
-  .content-area {
-    padding: 14px;
-    gap: 14px;
-  }
-
-  .card {
-    padding: 16px;
-  }
-
-  .hero-profile {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  .kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .kpi-value {
-    font-size: 1.18rem;
-  }
-
-  .dashboard-split,
-  .two-col-grid {
-    grid-template-columns: 1fr;
+  if (typeof updateSyncStatusBadge === "function") {
+    updateSyncStatusBadge("Cloud Synced", true);
   }
 }
 
-@media print {
-  .sidebar,
-  .topbar,
-  .toast-container,
-  .btn,
-  form,
-  .subtab-bar,
-  .quick-actions,
-  .cursor-glow-orb,
-  .money-cursor-particle,
-  .money-click-ripple {
-    display: none !important;
+function initOwnerAuthUI() {
+  if (!document.getElementById("fullSiteLockStyle")) {
+    const style = document.createElement("style");
+    style.id = "fullSiteLockStyle";
+    style.textContent = `
+      body.site-locked {
+        overflow: hidden !important;
+      }
+      body.site-locked .app-shell,
+      body.site-locked #sidebar {
+        filter: blur(18px);
+        pointer-events: none !important;
+        user-select: none !important;
+      }
+      #fullSiteLockScreen {
+        position: fixed;
+        inset: 0;
+        z-index: 20000;
+        background:
+          radial-gradient(circle at top, rgba(56, 189, 248, 0.16), transparent 60%),
+          var(--bg-main);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .full-lock-card {
+        width: 100%;
+        max-width: 410px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 24px;
+        padding: 28px 24px;
+        box-shadow: var(--shadow-hover);
+      }
+      .full-lock-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: var(--bg-main);
+        border: 1px solid var(--border-color);
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--accent-2);
+      }
+    `;
+    document.head.appendChild(style);
   }
 
-  body {
-    background: #fff !important;
-    color: #000 !important;
+  const topbarRight = document.querySelector(".topbar-right");
+  if (topbarRight && !document.getElementById("ownerAuthBtn")) {
+    const authBtn = document.createElement("button");
+    authBtn.type = "button";
+    authBtn.id = "ownerAuthBtn";
+    authBtn.className = "btn btn-primary btn-sm";
+    topbarRight.insertBefore(authBtn, topbarRight.firstChild);
+
+    authBtn.addEventListener("click", () => {
+      if (typeof isOwnerAuthenticated === "function" && isOwnerAuthenticated()) {
+        logoutOwner();
+        updateAccessModeUI();
+        showToast("Website locked.");
+      }
+    });
   }
 
-  body::before,
-  body::after {
-    display: none !important;
+  if (!document.getElementById("fullSiteLockScreen")) {
+    const lockOverlay = document.createElement("div");
+    lockOverlay.id = "fullSiteLockScreen";
+    lockOverlay.innerHTML = `
+      <div class="full-lock-card">
+        <div class="card-header-row" style="margin-bottom:18px;">
+          <span class="full-lock-badge">
+            <span class="brand-dot"></span>
+            <span>ANXONI · PRIVATE HUB</span>
+          </span>
+          <button type="button" id="lockScreenThemeBtn" class="icon-btn" aria-label="Toggle Theme">☀️</button>
+        </div>
+
+        <h2 style="font-size:1.35rem;margin-bottom:6px;">🔒 Website Locked</h2>
+        <p class="muted small-text" style="margin-bottom:18px;">
+          Enter your Firebase Owner credentials to unlock the entire dashboard, schedule, budget, and payroll system.
+        </p>
+
+        <form id="fullLockLoginForm" class="form-grid">
+          <div class="form-group">
+            <label for="fullLockEmailInput">Owner Email</label>
+            <input type="email" id="fullLockEmailInput" class="input" value="deleonantonie11@gmail.com" required />
+          </div>
+          <div class="form-group">
+            <label for="fullLockPasswordInput">Password</label>
+            <input type="password" id="fullLockPasswordInput" class="input" placeholder="Enter your password" required />
+          </div>
+          <p id="fullLockLoginError" class="negative small-text" style="display:none;"></p>
+          <button type="submit" id="fullLockSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:4px;padding:11px 18px;">
+            🔓 Unlock Entire Website
+          </button>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(lockOverlay);
+
+    document.getElementById("lockScreenThemeBtn")?.addEventListener("click", toggleThemeWithRipple);
+
+    document.getElementById("fullLockLoginForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("fullLockEmailInput").value.trim();
+      const password = document.getElementById("fullLockPasswordInput").value;
+      const errEl = document.getElementById("fullLockLoginError");
+      const submitBtn = document.getElementById("fullLockSubmitBtn");
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Unlocking...";
+      errEl.style.display = "none";
+
+      try {
+        await loginAsOwner(email, password);
+        document.getElementById("fullLockPasswordInput").value = "";
+        updateAccessModeUI();
+        showToast("Welcome back, Antonie! Website unlocked.");
+      } catch (err) {
+        errEl.textContent = err.message || "Incorrect password or login failed.";
+        errEl.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "🔓 Unlock Entire Website";
+      }
+    });
   }
 
-  .card {
-    box-shadow: none !important;
-    border: 1px solid #ccc !important;
-    background: #fff !important;
-    color: #000 !important;
+  updateAccessModeUI();
+}
+
+/* ============================================================================
+   CATEGORY 3: RESPONSIVE TOP PILL NAV & MOBILE DRAWER PLACEMENT
+   ============================================================================ */
+function syncResponsiveSidebarPlacement() {
+  const appShell = document.querySelector(".app-shell");
+  const sidebar = document.getElementById("sidebar");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  if (!appShell || !sidebar || !backdrop) return;
+
+  const isMobile = window.innerWidth <= 860;
+
+  if (isMobile) {
+    if (sidebar.parentElement !== document.body) {
+      document.body.appendChild(sidebar);
+    }
+  } else {
+    sidebar.classList.remove("open");
+    backdrop.classList.remove("open");
+    if (sidebar.parentElement !== appShell) {
+      appShell.insertBefore(sidebar, appShell.firstChild);
+    }
   }
 }
 
 /* ============================================================================
-   CATEGORY 6: PREMIUM MONEY CURSOR HALO, TRAIL & CLICK RIPPLE (PC ONLY)
+   CATEGORY 4: EDIT PROFILE MODAL & LIVE PROFILE SYNC ACROSS ALL PAGES
    ============================================================================ */
-.cursor-glow-orb {
-  position: fixed;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1.5px solid var(--accent);
-  background: radial-gradient(circle, var(--accent-soft), transparent 70%);
-  box-shadow: 0 0 18px var(--accent-glow);
-  pointer-events: none;
-  z-index: 9998;
-  transform: translate(-50%, -50%);
-  transition: width 0.2s ease, height 0.2s ease, opacity 0.25s ease;
+function renderProfileInfo() {
+  const p = appState.profile || {};
+  const fullName = p.fullName || "Antonie De Leon";
+  const brandTitle = p.brandTitle || "ANXONI";
+  const subtitle = p.subtitle || "Web Developer & Student Builder";
+  const intro = p.intro || "Full-stack enthusiast and web builder crafting practical tools for personal budgeting, semi-monthly payroll, and cloud sync.";
+  const initials = getInitials(fullName);
+
+  document.querySelectorAll("#headerName, #heroName, #aboutFullName").forEach((el) => {
+    if (el) el.textContent = fullName;
+  });
+
+  document.querySelectorAll(".brand-title").forEach((el) => {
+    if (el) el.textContent = brandTitle;
+  });
+
+  document.querySelectorAll(".avatar-mini, .avatar-lg").forEach((el) => {
+    if (el) el.textContent = initials;
+  });
+
+  const heroIntro = document.getElementById("heroIntro");
+  if (heroIntro) heroIntro.textContent = intro;
+
+  const aboutSub = document.querySelector(".profile-banner .muted");
+  if (aboutSub) aboutSub.textContent = subtitle;
 }
 
-.cursor-glow-orb.clicking {
-  width: 48px;
-  height: 48px;
-  background: radial-gradient(circle, var(--accent-glow), transparent 70%);
+function initEditProfileFeature() {
+  if (!document.getElementById("editProfileModal")) {
+    const modal = document.createElement("div");
+    modal.id = "editProfileModal";
+    modal.style.cssText =
+      "display:none;position:fixed;inset:0;background:rgba(6,13,31,0.78);backdrop-filter:blur(5px);z-index:11000;align-items:center;justify-content:center;padding:16px;";
+    modal.innerHTML = `
+      <div class="card" style="width:100%;max-width:460px;margin:auto;position:relative;">
+        <div class="card-header-row" style="margin-bottom:12px;">
+          <h2>Edit Profile</h2>
+          <button type="button" id="closeProfileModalBtn" class="icon-btn" aria-label="Close">✕</button>
+        </div>
+        <form id="editProfileForm" class="form-grid">
+          <div class="form-group">
+            <label for="profBrandInput">Brand / Navbar Title</label>
+            <input type="text" id="profBrandInput" class="input" placeholder="e.g., ANXONI" required />
+          </div>
+          <div class="form-group">
+            <label for="profNameInput">Full Name</label>
+            <input type="text" id="profNameInput" class="input" placeholder="Your Full Name" required />
+          </div>
+          <div class="form-group">
+            <label for="profSubtitleInput">Role &amp; Location Subtitle</label>
+            <input type="text" id="profSubtitleInput" class="input" placeholder="e.g., Web Builder — Lipa City, Batangas" />
+          </div>
+          <div class="form-group">
+            <label for="profIntroInput">Dashboard Bio / Intro</label>
+            <textarea id="profIntroInput" class="input" rows="3" placeholder="Short bio displayed on your dashboard"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+            <button type="button" id="cancelProfileModalBtn" class="btn btn-outline">Cancel</button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const openModal = () => {
+      if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) return;
+      const p = appState.profile || {};
+      document.getElementById("profBrandInput").value = p.brandTitle || "ANXONI";
+      document.getElementById("profNameInput").value = p.fullName || "Antonie De Leon";
+      document.getElementById("profSubtitleInput").value = p.subtitle || "Web Developer & Student Builder";
+      document.getElementById("profIntroInput").value = p.intro || "";
+      modal.style.display = "flex";
+    };
+
+    const closeModal = () => {
+      modal.style.display = "none";
+    };
+
+    document.getElementById("closeProfileModalBtn")?.addEventListener("click", closeModal);
+    document.getElementById("cancelProfileModalBtn")?.addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.getElementById("editProfileForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) return;
+      appState.profile = {
+        ...appState.profile,
+        brandTitle: document.getElementById("profBrandInput").value.trim() || "ANXONI",
+        fullName: document.getElementById("profNameInput").value.trim() || "Antonie De Leon",
+        subtitle: document.getElementById("profSubtitleInput").value.trim(),
+        intro: document.getElementById("profIntroInput").value.trim()
+      };
+      saveState(appState);
+      renderProfileInfo();
+      closeModal();
+      showToast("Profile updated & synced!");
+    });
+
+    document.querySelectorAll(".profile-chip").forEach((chip) => {
+      chip.title = "Edit Profile";
+      chip.addEventListener("click", (e) => {
+        e.preventDefault();
+        openModal();
+      });
+    });
+
+    const banner = document.querySelector(".profile-banner");
+    if (banner && !document.getElementById("aboutEditProfileBtn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "aboutEditProfileBtn";
+      btn.className = "btn btn-primary btn-sm";
+      btn.textContent = "✏️ Edit Profile";
+      btn.style.marginTop = "12px";
+      btn.addEventListener("click", openModal);
+      banner.appendChild(btn);
+    }
+  }
 }
 
-.money-click-ripple {
-  position: fixed;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid var(--accent);
-  box-shadow: 0 0 16px var(--accent-glow);
-  pointer-events: none;
-  z-index: 9998;
-  transform: translate(-50%, -50%) scale(0.4);
-  animation: clickRippleWave 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+/* ============================================================================
+   CATEGORY 5: SHARED CHROME, DATE BADGE & MOBILE DRAWER EVENTS
+   ============================================================================ */
+function initSharedChrome() {
+  applyTheme(appState.theme);
+  syncResponsiveSidebarPlacement();
+  initOwnerAuthUI();
+  updateTopbarFormatting();
+  updateAccessModeUI();
+
+  window.addEventListener("resize", () => {
+    syncResponsiveSidebarPlacement();
+    updateTopbarFormatting();
+    updateAccessModeUI();
+  });
+
+  renderProfileInfo();
+  initEditProfileFeature();
+
+  document.getElementById("themeToggle")?.addEventListener("click", toggleThemeWithRipple);
+
+  const sidebar = document.getElementById("sidebar");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  const closeDrawer = () => {
+    sidebar?.classList.remove("open");
+    backdrop?.classList.remove("open");
+  };
+
+  document.getElementById("menuToggle")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    syncResponsiveSidebarPlacement();
+    sidebar?.classList.toggle("open");
+    backdrop?.classList.toggle("open");
+  });
+
+  backdrop?.addEventListener("click", closeDrawer);
+
+  sidebar?.querySelectorAll(".nav-link").forEach((link) => {
+    link.addEventListener("click", () => {
+      closeDrawer();
+    });
+  });
 }
 
-@keyframes clickRippleWave {
-  0% {
-    opacity: 0.95;
-    transform: translate(-50%, -50%) scale(0.4);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(4.2);
-  }
+/* ============================================================================
+   CATEGORY 6: CANVAS BAR CHARTS (BLUE PALETTE)
+   ============================================================================ */
+function drawSimpleBarChart(canvasId, labels, values, colors) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const parentW = canvas.parentElement ? canvas.parentElement.clientWidth - 32 : 300;
+  const width = Math.max(240, Math.min(parentW, window.innerWidth - 56));
+  const height = window.innerWidth <= 860 ? 150 : (Number(canvas.getAttribute("height")) || 180);
+  canvas.style.width = width + "px";
+  canvas.style.height = height + "px";
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, width, height);
+
+  const maxVal = Math.max(10, ...values.map((v) => Math.abs(Number(v) || 0)));
+  const padTop = 20;
+  const padBottom = 34;
+  const chartH = height - padTop - padBottom;
+  const slotW = width / Math.max(1, labels.length);
+  const barW = Math.min(52, slotW * 0.48);
+
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  ctx.strokeStyle = isLight ? "rgba(37, 99, 235, 0.18)" : "rgba(56, 189, 248, 0.2)";
+  ctx.beginPath();
+  ctx.moveTo(10, height - padBottom);
+  ctx.lineTo(width - 10, height - padBottom);
+  ctx.stroke();
+
+  labels.forEach((lbl, idx) => {
+    const val = Math.max(0, Number(values[idx]) || 0);
+    const barH = (val / maxVal) * chartH;
+    const x = idx * slotW + (slotW - barW) / 2;
+    const y = height - padBottom - barH;
+
+    ctx.fillStyle = colors[idx % colors.length] || (isLight ? "#2563eb" : "#38bdf8");
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, barH, 8);
+    ctx.fill();
+
+    ctx.fillStyle = isLight ? "#0a1936" : "#f0f6ff";
+    ctx.font = "11px Inter, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(lbl, x + barW / 2, height - 14);
+    ctx.fillText("₱" + Math.round(val).toLocaleString(), x + barW / 2, Math.max(12, y - 5));
+  });
 }
 
-.money-cursor-particle {
-  position: fixed;
-  pointer-events: none;
-  user-select: none;
-  z-index: 9999;
-  font-size: 21px;
-  transform: translate(-50%, -50%);
-  filter: drop-shadow(0 0 10px var(--accent-glow));
-  animation: moneyTrailSwirl 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+/* ============================================================================
+   CATEGORY 7: HOME DASHBOARD, PORTFOLIO FILTERS & CONTACT FORM
+   ============================================================================ */
+function renderHomeDashboard() {
+  renderProfileInfo();
+
+  const totalBalance = appState.accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  const savingsAcc = appState.accounts.find((a) => a.id === "acc-savings");
+  const goalSaved = (appState.savingsGoals || []).reduce((s, g) => s + (Number(g.saved) || 0), 0);
+  const totalSavings = (savingsAcc ? Number(savingsAcc.balance) || 0 : 0) + goalSaved;
+
+  const totalIncome = appState.transactions
+    .filter((t) => t.type === "income")
+    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+  const totalExpenses = appState.transactions
+    .filter((t) => t.type === "expense")
+    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+
+  setText("homeTotalBalance", formatPeso(totalBalance));
+  setText("homeTotalIncome", formatPeso(totalIncome));
+  setText("homeTotalExpenses", formatPeso(totalExpenses));
+  setText("homeTotalSavings", formatPeso(totalSavings));
+
+  const cap = Number(appState.budgets.overall) || 0;
+  const pct = cap > 0 ? Math.min(100, Math.round((totalExpenses / cap) * 100)) : 0;
+  setText("homeBudgetSpent", `${formatPeso(totalExpenses)} spent`);
+  setText("homeBudgetCap", `Budget: ${formatPeso(cap)}`);
+  setText("homeBudgetRemaining", `Remaining: ${formatPeso(Math.max(0, cap - totalExpenses))}`);
+
+  const bar = document.getElementById("homeBudgetBar");
+  if (bar) {
+    bar.style.width = `${pct}%`;
+    bar.style.background =
+      pct >= 100
+        ? "var(--negative)"
+        : pct >= 80
+        ? "var(--warning)"
+        : "linear-gradient(90deg, var(--accent), var(--accent-2))";
+  }
+
+  const recentTxEl = document.getElementById("homeRecentTransactions");
+  if (recentTxEl) {
+    if (!appState.transactions.length) {
+      recentTxEl.innerHTML = `<p class="muted small-text">No transactions recorded yet.</p>`;
+    } else {
+      recentTxEl.innerHTML = appState.transactions
+        .slice(-5)
+        .reverse()
+        .map((tx) => {
+          const sign = tx.type === "income" ? "+" : tx.type === "expense" ? "-" : "⇄";
+          const cls = tx.type === "income" ? "positive" : tx.type === "expense" ? "negative" : "accent";
+          return `<div class="list-row">
+            <div><strong>${tx.category || tx.type}</strong> <span class="muted small-text">· ${tx.date || ""}</span></div>
+            <strong class="${cls}">${sign}${formatPeso(tx.amount)}</strong>
+          </div>`;
+        })
+        .join("");
+    }
+  }
+
+  const recentPayEl = document.getElementById("homeRecentPayroll");
+  if (recentPayEl) {
+    const saved = appState.payroll.savedPayrolls || [];
+    if (!saved.length) {
+      recentPayEl.innerHTML = `<p class="muted small-text">No saved payroll records yet.</p>`;
+    } else {
+      recentPayEl.innerHTML = saved
+        .slice(-3)
+        .reverse()
+        .map((p) => `<div class="list-row"><span>${p.periodLabel}</span><strong>${formatPeso(p.netPay)}</strong></div>`)
+        .join("");
+    }
+  }
+
+  drawSimpleBarChart(
+    "homeSummaryChart",
+    ["Income", "Expenses", "Savings"],
+    [totalIncome, totalExpenses, totalSavings],
+    ["#34d399", "#f87171", "#38bdf8"]
+  );
 }
 
-.money-cursor-peso {
-  color: var(--money-peso-color);
-  font-weight: 800;
-  font-size: 22px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--accent-soft), rgba(6, 182, 212, 0.22));
-  border: 1px solid var(--accent);
-  box-shadow: 0 0 12px var(--accent-glow);
+function renderPortfolioPage(filter = "All") {
+  const grid = document.getElementById("portfolioGrid");
+  if (!grid) return;
+
+  const list = filter === "All"
+    ? DEFAULT_PROJECTS
+    : DEFAULT_PROJECTS.filter((p) => p.stack.includes(filter));
+
+  grid.innerHTML = list
+    .map(
+      (proj) => `<article class="card">
+        <div class="project-thumb">${proj.stack.join(" · ")}</div>
+        <h3>${proj.title}</h3>
+        <p class="muted small-text" style="margin: 8px 0 12px;">${proj.description}</p>
+        <div class="skill-tags" style="margin-bottom: 12px;">
+          ${proj.stack.map((s) => `<span class="tag">${s}</span>`).join("")}
+        </div>
+        <a href="${proj.link}" class="link-accent">Open Project →</a>
+      </article>`
+    )
+    .join("");
 }
 
-@keyframes moneyTrailSwirl {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.35) rotate(0deg);
+function initPortfolioFilters() {
+  const group = document.getElementById("projectFilterGroup");
+  if (!group) return;
+  renderPortfolioPage("All");
+  group.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-filter]");
+    if (!btn) return;
+    group.querySelectorAll("button").forEach((b) => {
+      b.classList.remove("btn-primary");
+      b.classList.add("btn-outline");
+    });
+    btn.classList.remove("btn-outline");
+    btn.classList.add("btn-primary");
+    renderPortfolioPage(btn.dataset.filter);
+  });
+}
+
+function initContactPage() {
+  const form = document.getElementById("contactForm");
+  if (!form) return;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const sender = document.getElementById("contactSender").value.trim();
+    const email = document.getElementById("contactEmail").value.trim();
+    const message = document.getElementById("contactMessage").value.trim();
+    if (!sender || !email || !message) return;
+
+    appState.messages = appState.messages || [];
+    appState.messages.push({ id: Date.now(), sender, email, message, date: todayISO() });
+    saveState(appState);
+    form.reset();
+    const status = document.getElementById("contactStatus");
+    if (status) status.textContent = "Message saved locally in your browser storage.";
+    showToast("Message saved locally.");
+  });
+}
+
+/* ============================================================================
+   CATEGORY 8: BLUE CURSOR SPOTLIGHT & CLICK RIPPLE (PC ONLY)
+   ============================================================================ */
+function spawnMoneyParticle(x, y, burst = false) {
+  const moneyIcons = ["₱", "•", "✦"];
+  const particle = document.createElement("span");
+  particle.className = "money-cursor-particle";
+
+  const icon = moneyIcons[Math.floor(Math.random() * moneyIcons.length)];
+  particle.textContent = icon;
+  if (icon === "₱") {
+    particle.classList.add("money-cursor-peso");
   }
-  18% {
-    opacity: 1;
-    transform: translate(calc(-50% + calc(var(--drift-x) * 0.25)), calc(-50% - 12px)) scale(1.25) rotate(calc(var(--rot) * 0.45));
+
+  particle.style.left = `${x}px`;
+  particle.style.top = `${y}px`;
+
+  const spread = burst ? 90 : 42;
+  const driftX = (Math.random() - 0.5) * spread;
+  const rotation = (Math.random() - 0.5) * 60;
+  particle.style.setProperty("--drift-x", `${driftX}px`);
+  particle.style.setProperty("--rot", `${rotation}deg`);
+
+  document.body.appendChild(particle);
+
+  setTimeout(() => {
+    particle.remove();
+  }, 1000);
+}
+
+function spawnClickRipple(x, y) {
+  const ripple = document.createElement("span");
+  ripple.className = "money-click-ripple";
+  ripple.style.left = `${x}px`;
+  ripple.style.top = `${y}px`;
+  document.body.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 600);
+}
+
+function initMoneyCursorTrail() {
+  const isDesktop = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  if (!isDesktop) return;
+
+  const halo = document.createElement("div");
+  halo.className = "cursor-glow-orb";
+  halo.style.opacity = "0";
+  document.body.appendChild(halo);
+
+  let targetX = 0;
+  let targetY = 0;
+  let currentX = 0;
+  let currentY = 0;
+  let hasMoved = false;
+
+  function animateHalo() {
+    if (hasMoved) {
+      currentX += (targetX - currentX) * 0.24;
+      currentY += (targetY - currentY) * 0.24;
+      halo.style.left = `${currentX}px`;
+      halo.style.top = `${currentY}px`;
+    }
+    requestAnimationFrame(animateHalo);
   }
-  65% {
-    opacity: 0.94;
-    transform: translate(calc(-50% + var(--drift-x)), calc(-50% - 42px)) scale(1.06) rotate(var(--rot));
-  }
-  100% {
-    opacity: 0;
-    transform: translate(calc(-50% + calc(var(--drift-x) * 1.4)), calc(-50% - 76px)) scale(0.6) rotate(calc(var(--rot) * 1.75));
-  }
+  requestAnimationFrame(animateHalo);
+
+  let lastSpawnTime = 0;
+  const spawnInterval = 55;
+
+  document.addEventListener("mousemove", (e) => {
+    targetX = e.clientX;
+    targetY = e.clientY;
+    if (!hasMoved) {
+      currentX = targetX;
+      currentY = targetY;
+      hasMoved = true;
+      halo.style.opacity = "1";
+    }
+
+    const now = Date.now();
+    if (now - lastSpawnTime < spawnInterval) return;
+    lastSpawnTime = now;
+    spawnMoneyParticle(e.clientX, e.clientY, false);
+  });
+
+  document.addEventListener("mouseleave", () => {
+    halo.style.opacity = "0";
+  });
+
+  document.addEventListener("mouseenter", () => {
+    if (hasMoved) halo.style.opacity = "1";
+  });
+
+  document.addEventListener("click", (e) => {
+    halo.classList.add("clicking");
+    setTimeout(() => halo.classList.remove("clicking"), 180);
+    spawnClickRipple(e.clientX, e.clientY);
+
+    for (let i = 0; i < 4; i++) {
+      spawnMoneyParticle(e.clientX, e.clientY, true);
+    }
+  });
+}
+
+/* ============================================================================
+   CATEGORY 9: APP INITIALIZATION
+   ============================================================================ */
+document.addEventListener("DOMContentLoaded", () => {
+  initSharedChrome();
+  renderHomeDashboard();
+  initPortfolioFilters();
+  initContactPage();
+  initMoneyCursorTrail();
+});
+
+// Register PWA Service Worker
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("Service worker registration failed:", err);
+    });
+  });
 }
