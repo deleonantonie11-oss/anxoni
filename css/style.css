@@ -1,784 +1,1132 @@
-/* ============================================================================
-   CATEGORY 1: GLOBAL STATE, TOASTS & CIRCULAR THEME SWITCHER (DARK / LIGHT)
-   ============================================================================ */
-const appState = loadState();
+/* 1. DEEP MIDNIGHT NAVY (DARK) & CRISP ICE BLUE (LIGHT) TOKENS */
+:root {
+  --bg-main: #060d1f;
+  --bg-surface: rgba(11, 22, 46, 0.92);
+  --bg-sidebar-mobile: #09142c;
+  --bg-card: #0c1936;
+  --bg-card-solid: #102146;
+  --bg-hover: rgba(56, 189, 248, 0.09);
+  --text-primary: #f0f6ff;
+  --text-muted: #93b0d9;
+  --border-color: rgba(96, 165, 250, 0.16);
 
-function showToast(msg) {
-  const container = document.getElementById("toastContainer");
-  if (!container) return;
-  const el = document.createElement("div");
-  el.className = "toast";
-  el.textContent = msg;
-  container.appendChild(el);
-  setTimeout(() => el.remove(), 3200);
+  --accent: #3b82f6;
+  --accent-2: #38bdf8;
+  --accent-hover: #2563eb;
+  --accent-glow: rgba(59, 130, 246, 0.34);
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --accent-contrast: #ffffff;
+
+  --positive: #34d399;
+  --warning: #fbbf24;
+  --negative: #f87171;
+  --money-peso-color: #38bdf8;
+
+  --shadow: 0 12px 32px rgba(2, 8, 23, 0.65);
+  --shadow-hover: 0 20px 44px rgba(3, 12, 34, 0.85);
+  --radius: 20px;
 }
 
-function getInitials(name) {
-  const parts = String(name || "AD").trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "AD";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+[data-theme="light"] {
+  --bg-main: #eef5ff;
+  --bg-surface: rgba(255, 255, 255, 0.94);
+  --bg-sidebar-mobile: #f8fbff;
+  --bg-card: #ffffff;
+  --bg-card-solid: #ffffff;
+  --bg-hover: rgba(37, 99, 235, 0.06);
+  --text-primary: #0a1936;
+  --text-muted: #4b6896;
+  --border-color: rgba(37, 99, 235, 0.14);
+
+  --accent: #2563eb;
+  --accent-2: #0284c7;
+  --accent-hover: #1d4ed8;
+  --accent-glow: rgba(37, 99, 235, 0.24);
+  --accent-soft: rgba(37, 99, 235, 0.09);
+  --accent-contrast: #ffffff;
+
+  --positive: #059669;
+  --warning: #d97706;
+  --negative: #dc2626;
+  --money-peso-color: #2563eb;
+
+  --shadow: 0 8px 24px rgba(15, 42, 94, 0.07);
+  --shadow-hover: 0 18px 38px rgba(15, 42, 94, 0.14);
 }
 
-function updateTopbarFormatting() {
-  const isMobile = window.innerWidth <= 860;
-  const dateEl = document.getElementById("currentDate");
-  if (dateEl) {
-    dateEl.textContent = new Date().toLocaleDateString(
-      "en-PH",
-      isMobile
-        ? { month: "short", day: "numeric" }
-        : { weekday: "short", year: "numeric", month: "long", day: "numeric" }
-    );
-  }
-
-  const mode = appState.theme === "light" ? "light" : "dark";
-  const btn = document.getElementById("themeToggle");
-  if (btn) {
-    if (isMobile) {
-      btn.textContent = mode === "dark" ? "☀️" : "🌙";
-      btn.setAttribute("aria-label", mode === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode");
-    } else {
-      btn.textContent = mode === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
-    }
-  }
-
-  const lockThemeBtn = document.getElementById("lockScreenThemeBtn");
-  if (lockThemeBtn) {
-    lockThemeBtn.textContent = mode === "dark" ? "☀️" : "🌙";
-    lockThemeBtn.setAttribute("aria-label", mode === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode");
-  }
+/* Circular View-Transition Animation */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
-function applyTheme(theme) {
-  const mode = theme === "light" ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", mode);
-  appState.theme = mode;
-  saveState(appState);
-  updateTopbarFormatting();
+/* 2. GLOBAL RESET & BASE */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
-function toggleThemeWithRipple(event) {
-  const next = appState.theme === "dark" ? "light" : "dark";
-  const btn = event?.currentTarget || document.getElementById("themeToggle");
-
-  if (!document.startViewTransition || !btn) {
-    applyTheme(next);
-    if (typeof renderAllCharts === "function") renderAllCharts();
-    if (typeof renderHomeDashboard === "function") renderHomeDashboard();
-    return;
-  }
-
-  const r = btn.getBoundingClientRect();
-  const x = r.left + r.width / 2;
-  const y = r.top + r.height / 2;
-  const end = Math.hypot(
-    Math.max(x, window.innerWidth - x),
-    Math.max(y, window.innerHeight - y)
-  );
-
-  const transition = document.startViewTransition(() => {
-    applyTheme(next);
-    if (typeof renderAllCharts === "function") renderAllCharts();
-    if (typeof renderHomeDashboard === "function") renderHomeDashboard();
-  });
-
-  transition.ready.then(() => {
-    document.documentElement.animate(
-      {
-        clipPath: [
-          `circle(0px at ${x}px ${y}px)`,
-          `circle(${end}px at ${x}px ${y}px)`
-        ]
-      },
-      {
-        duration: 580,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        pseudoElement: "::view-transition-new(root)"
-      }
-    );
-  });
+body {
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  line-height: 1.55;
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* ============================================================================
-   CATEGORY 2: SINGLE FULL-SITE LOCK GUARD (UNLOCKS ENTIRE WEBSITE AT ONCE)
-   ============================================================================ */
-function updateAccessModeUI() {
-  const isOwner = typeof isOwnerAuthenticated === "function" && isOwnerAuthenticated();
-  document.body.classList.toggle("site-locked", !isOwner);
-  document.body.classList.toggle("site-unlocked", isOwner);
-
-  const lockScreen = document.getElementById("fullSiteLockScreen");
-  if (lockScreen) {
-    lockScreen.style.display = isOwner ? "none" : "flex";
-    if (!isOwner) {
-      setTimeout(() => document.getElementById("fullLockPasswordInput")?.focus(), 80);
-    }
-  }
-
-  const authBtn = document.getElementById("ownerAuthBtn");
-  if (authBtn) {
-    const isMobile = window.innerWidth <= 860;
-    authBtn.textContent = isMobile ? "🔒" : "🔒 Lock Site";
-    authBtn.title = "Lock entire website";
-    authBtn.classList.remove("btn-outline");
-    authBtn.classList.add("btn-primary");
-    authBtn.style.display = isOwner ? "inline-flex" : "none";
-  }
-
-  if (typeof updateSyncStatusBadge === "function") {
-    updateSyncStatusBadge("Cloud Synced", true);
-  }
+/* Ambient cobalt-cyan top glow */
+body::before {
+  content: "";
+  position: fixed;
+  top: -180px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 980px;
+  height: 440px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.18), transparent 72%);
+  opacity: 0.85;
 }
 
-function initOwnerAuthUI() {
-  if (!document.getElementById("fullSiteLockStyle")) {
-    const style = document.createElement("style");
-    style.id = "fullSiteLockStyle";
-    style.textContent = `
-      body.site-locked {
-        overflow: hidden !important;
-      }
-      body.site-locked .app-shell,
-      body.site-locked #sidebar {
-        filter: blur(18px);
-        pointer-events: none !important;
-        user-select: none !important;
-      }
-      #fullSiteLockScreen {
-        position: fixed;
-        inset: 0;
-        z-index: 20000;
-        background:
-          radial-gradient(circle at top, rgba(56, 189, 248, 0.16), transparent 60%),
-          var(--bg-main);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-      }
-      .full-lock-card {
-        width: 100%;
-        max-width: 410px;
-        background: var(--bg-card);
-        border: 1px solid var(--border-color);
-        border-radius: 24px;
-        padding: 28px 24px;
-        box-shadow: var(--shadow-hover);
-      }
-      .full-lock-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 5px 12px;
-        border-radius: 999px;
-        background: var(--bg-main);
-        border: 1px solid var(--border-color);
-        font-size: 0.76rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        color: var(--accent-2);
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
-  const topbarRight = document.querySelector(".topbar-right");
-  if (topbarRight && !document.getElementById("ownerAuthBtn")) {
-    const authBtn = document.createElement("button");
-    authBtn.type = "button";
-    authBtn.id = "ownerAuthBtn";
-    authBtn.className = "btn btn-primary btn-sm";
-    topbarRight.insertBefore(authBtn, topbarRight.firstChild);
-
-    authBtn.addEventListener("click", () => {
-      if (typeof isOwnerAuthenticated === "function" && isOwnerAuthenticated()) {
-        logoutOwner();
-        updateAccessModeUI();
-        showToast("Website locked.");
-      }
-    });
-  }
-
-  if (!document.getElementById("fullSiteLockScreen")) {
-    const lockOverlay = document.createElement("div");
-    lockOverlay.id = "fullSiteLockScreen";
-    lockOverlay.innerHTML = `
-      <div class="full-lock-card">
-        <div class="card-header-row" style="margin-bottom:18px;">
-          <span class="full-lock-badge">
-            <span class="brand-dot"></span>
-            <span>ANXONI · PRIVATE HUB</span>
-          </span>
-          <button type="button" id="lockScreenThemeBtn" class="icon-btn" aria-label="Toggle Theme">☀️</button>
-        </div>
-
-        <h2 style="font-size:1.35rem;margin-bottom:6px;">🔒 Website Locked</h2>
-        <p class="muted small-text" style="margin-bottom:18px;">
-          Enter your Firebase Owner credentials to unlock the entire dashboard, schedule, budget, and payroll system.
-        </p>
-
-        <form id="fullLockLoginForm" class="form-grid">
-          <div class="form-group">
-            <label for="fullLockEmailInput">Owner Email</label>
-            <input type="email" id="fullLockEmailInput" class="input" value="deleonantonie11@gmail.com" required />
-          </div>
-          <div class="form-group">
-            <label for="fullLockPasswordInput">Password</label>
-            <input type="password" id="fullLockPasswordInput" class="input" placeholder="Enter your password" required />
-          </div>
-          <p id="fullLockLoginError" class="negative small-text" style="display:none;"></p>
-          <button type="submit" id="fullLockSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:4px;padding:11px 18px;">
-            🔓 Unlock Entire Website
-          </button>
-        </form>
-      </div>
-    `;
-    document.body.appendChild(lockOverlay);
-
-    document.getElementById("lockScreenThemeBtn")?.addEventListener("click", toggleThemeWithRipple);
-
-    document.getElementById("fullLockLoginForm")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const email = document.getElementById("fullLockEmailInput").value.trim();
-      const password = document.getElementById("fullLockPasswordInput").value;
-      const errEl = document.getElementById("fullLockLoginError");
-      const submitBtn = document.getElementById("fullLockSubmitBtn");
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Unlocking...";
-      errEl.style.display = "none";
-
-      try {
-        await loginAsOwner(email, password);
-        document.getElementById("fullLockPasswordInput").value = "";
-        updateAccessModeUI();
-        showToast("Welcome back, Antonie! Website unlocked.");
-      } catch (err) {
-        errEl.textContent = err.message || "Incorrect password or login failed.";
-        errEl.style.display = "block";
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "🔓 Unlock Entire Website";
-      }
-    });
-  }
-
-  updateAccessModeUI();
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
 }
 
-/* ============================================================================
-   CATEGORY 3: RESPONSIVE TOP PILL NAV & MOBILE DRAWER PLACEMENT
-   ============================================================================ */
-function syncResponsiveSidebarPlacement() {
-  const appShell = document.querySelector(".app-shell");
-  const sidebar = document.getElementById("sidebar");
-  const backdrop = document.getElementById("sidebarBackdrop");
-  if (!appShell || !sidebar || !backdrop) return;
+::-webkit-scrollbar-track {
+  background: transparent;
+}
 
-  const isMobile = window.innerWidth <= 860;
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 999px;
+}
 
-  if (isMobile) {
-    if (sidebar.parentElement !== document.body) {
-      document.body.appendChild(sidebar);
-    }
-  } else {
-    sidebar.classList.remove("open");
-    backdrop.classList.remove("open");
-    if (sidebar.parentElement !== appShell) {
-      appShell.insertBefore(sidebar, appShell.firstChild);
-    }
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+a {
+  color: inherit;
+}
+
+/* 3. TOP NAVIGATION HEADER + PILL NAV BAR (DESKTOP) */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  position: relative;
+}
+
+.main-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.content-area {
+  padding: 24px 28px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1420px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+@media (min-width: 861px) {
+  #sidebar.sidebar {
+    position: sticky;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 68px;
+    padding: 0 28px;
+    background-color: var(--bg-surface);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    z-index: 30;
+    overflow: visible;
+  }
+
+  .brand {
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .brand:hover {
+    transform: translateY(-1px);
+    border-color: var(--accent-2);
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .nav-list {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    padding: 4px;
+    border-radius: 999px;
+  }
+
+  .nav-link {
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    border: none;
+    white-space: nowrap;
+    transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-link:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-hover);
+    transform: translateY(-1px);
+    box-shadow: none;
+  }
+
+  .nav-link.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--accent-contrast);
+    border: none;
+    border-left: none;
+    font-weight: 700;
+    box-shadow: 0 4px 16px var(--accent-glow);
+  }
+
+  .sidebar-footer {
+    margin-top: 0;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .topbar {
+    height: 48px;
+    background: transparent;
+    border-bottom: 1px solid var(--border-color);
+    padding: 0 28px;
+    position: relative;
+    top: auto;
+    backdrop-filter: none;
   }
 }
 
-/* ============================================================================
-   CATEGORY 4: EDIT PROFILE MODAL & LIVE PROFILE SYNC ACROSS ALL PAGES
-   ============================================================================ */
-function renderProfileInfo() {
-  const p = appState.profile || {};
-  const fullName = p.fullName || "Antonie De Leon";
-  const brandTitle = p.brandTitle || "ANXONI";
-  const subtitle = p.subtitle || "Web Developer & Student Builder";
-  const intro = p.intro || "Full-stack enthusiast and web builder crafting practical tools for personal budgeting, semi-monthly payroll, and cloud sync.";
-  const initials = getInitials(fullName);
-
-  document.querySelectorAll("#headerName, #heroName, #aboutFullName").forEach((el) => {
-    if (el) el.textContent = fullName;
-  });
-
-  document.querySelectorAll(".brand-title").forEach((el) => {
-    if (el) el.textContent = brandTitle;
-  });
-
-  document.querySelectorAll(".avatar-mini, .avatar-lg").forEach((el) => {
-    if (el) el.textContent = initials;
-  });
-
-  const heroIntro = document.getElementById("heroIntro");
-  if (heroIntro) heroIntro.textContent = intro;
-
-  const aboutSub = document.querySelector(".profile-banner .muted");
-  if (aboutSub) aboutSub.textContent = subtitle;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: transform 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
 }
 
-function initEditProfileFeature() {
-  if (!document.getElementById("editProfileModal")) {
-    const modal = document.createElement("div");
-    modal.id = "editProfileModal";
-    modal.style.cssText =
-      "display:none;position:fixed;inset:0;background:rgba(6,13,31,0.78);backdrop-filter:blur(5px);z-index:11000;align-items:center;justify-content:center;padding:16px;";
-    modal.innerHTML = `
-      <div class="card" style="width:100%;max-width:460px;margin:auto;position:relative;">
-        <div class="card-header-row" style="margin-bottom:12px;">
-          <h2>Edit Profile</h2>
-          <button type="button" id="closeProfileModalBtn" class="icon-btn" aria-label="Close">✕</button>
-        </div>
-        <form id="editProfileForm" class="form-grid">
-          <div class="form-group">
-            <label for="profBrandInput">Brand / Navbar Title</label>
-            <input type="text" id="profBrandInput" class="input" placeholder="e.g., ANXONI" required />
-          </div>
-          <div class="form-group">
-            <label for="profNameInput">Full Name</label>
-            <input type="text" id="profNameInput" class="input" placeholder="Your Full Name" required />
-          </div>
-          <div class="form-group">
-            <label for="profSubtitleInput">Role &amp; Location Subtitle</label>
-            <input type="text" id="profSubtitleInput" class="input" placeholder="e.g., Web Builder — Lipa City, Batangas" />
-          </div>
-          <div class="form-group">
-            <label for="profIntroInput">Dashboard Bio / Intro</label>
-            <textarea id="profIntroInput" class="input" rows="3" placeholder="Short bio displayed on your dashboard"></textarea>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Save Profile</button>
-            <button type="button" id="cancelProfileModalBtn" class="btn btn-outline">Cancel</button>
-          </div>
-        </form>
-      </div>
-    `;
-    document.body.appendChild(modal);
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 12px var(--accent-glow);
+  animation: pulseGlow 2.4s infinite ease-in-out;
+  flex-shrink: 0;
+}
 
-    const openModal = () => {
-      if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) return;
-      const p = appState.profile || {};
-      document.getElementById("profBrandInput").value = p.brandTitle || "ANXONI";
-      document.getElementById("profNameInput").value = p.fullName || "Antonie De Leon";
-      document.getElementById("profSubtitleInput").value = p.subtitle || "Web Developer & Student Builder";
-      document.getElementById("profIntroInput").value = p.intro || "";
-      modal.style.display = "flex";
-    };
+@keyframes pulseGlow {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.25); opacity: 1; }
+}
 
-    const closeModal = () => {
-      modal.style.display = "none";
-    };
+.brand-title {
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  font-size: 0.94rem;
+  color: var(--text-primary);
+}
 
-    document.getElementById("closeProfileModalBtn")?.addEventListener("click", closeModal);
-    document.getElementById("cancelProfileModalBtn")?.addEventListener("click", closeModal);
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) closeModal();
-    });
+.brand-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
 
-    document.getElementById("editProfileForm")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (typeof isOwnerAuthenticated === "function" && !isOwnerAuthenticated()) return;
-      appState.profile = {
-        ...appState.profile,
-        brandTitle: document.getElementById("profBrandInput").value.trim() || "ANXONI",
-        fullName: document.getElementById("profNameInput").value.trim() || "Antonie De Leon",
-        subtitle: document.getElementById("profSubtitleInput").value.trim(),
-        intro: document.getElementById("profIntroInput").value.trim()
-      };
-      saveState(appState);
-      renderProfileInfo();
-      closeModal();
-      showToast("Profile updated & synced!");
-    });
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  padding: 6px 12px;
+  border-radius: 999px;
+  transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
 
-    document.querySelectorAll(".profile-chip").forEach((chip) => {
-      chip.title = "Edit Profile";
-      chip.addEventListener("click", (e) => {
-        e.preventDefault();
-        openModal();
-      });
-    });
+.status-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-2);
+  color: var(--text-primary);
+}
 
-    const banner = document.querySelector(".profile-banner");
-    if (banner && !document.getElementById("aboutEditProfileBtn")) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "aboutEditProfileBtn";
-      btn.className = "btn btn-primary btn-sm";
-      btn.textContent = "✏️ Edit Profile";
-      btn.style.marginTop = "12px";
-      btn.addEventListener("click", openModal);
-      banner.appendChild(btn);
-    }
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--positive);
+  box-shadow: 0 0 8px var(--positive);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 20;
+}
+
+.topbar-left,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.date-badge {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  padding: 5px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: border-color 0.22s ease, transform 0.22s ease, color 0.22s ease;
+}
+
+.date-badge:hover {
+  border-color: var(--accent-2);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.profile-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  padding: 4px 12px 4px 5px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.profile-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-2);
+  box-shadow: 0 6px 18px var(--accent-glow);
+}
+
+.avatar-mini {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--accent-contrast);
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.avatar-lg {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--accent-contrast);
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  box-shadow: 0 8px 22px var(--accent-glow);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.avatar-lg:hover {
+  transform: scale(1.07) rotate(-4deg);
+}
+
+/* 4. TACTILE BLUE CARDS & HOVER SPOTLIGHT EFFECTS */
+@keyframes cardFadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
-/* ============================================================================
-   CATEGORY 5: SHARED CHROME, DATE BADGE & MOBILE DRAWER EVENTS
-   ============================================================================ */
-function initSharedChrome() {
-  applyTheme(appState.theme);
-  syncResponsiveSidebarPlacement();
-  initOwnerAuthUI();
-  updateTopbarFormatting();
-  updateAccessModeUI();
-
-  window.addEventListener("resize", () => {
-    syncResponsiveSidebarPlacement();
-    updateTopbarFormatting();
-    updateAccessModeUI();
-  });
-
-  renderProfileInfo();
-  initEditProfileFeature();
-
-  document.getElementById("themeToggle")?.addEventListener("click", toggleThemeWithRipple);
-
-  const sidebar = document.getElementById("sidebar");
-  const backdrop = document.getElementById("sidebarBackdrop");
-  const closeDrawer = () => {
-    sidebar?.classList.remove("open");
-    backdrop?.classList.remove("open");
-  };
-
-  document.getElementById("menuToggle")?.addEventListener("click", (e) => {
-    e.stopPropagation();
-    syncResponsiveSidebarPlacement();
-    sidebar?.classList.toggle("open");
-    backdrop?.classList.toggle("open");
-  });
-
-  backdrop?.addEventListener("click", closeDrawer);
-
-  sidebar?.querySelectorAll(".nav-link").forEach((link) => {
-    link.addEventListener("click", () => {
-      closeDrawer();
-    });
-  });
+.card {
+  position: relative;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  padding: 22px;
+  box-shadow: var(--shadow);
+  animation: cardFadeSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition:
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.26s ease,
+    border-color 0.26s ease,
+    background-color 0.3s ease;
 }
 
-/* ============================================================================
-   CATEGORY 6: CANVAS BAR CHARTS (BLUE PALETTE)
-   ============================================================================ */
-function drawSimpleBarChart(canvasId, labels, values, colors) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const dpr = window.devicePixelRatio || 1;
-  const parentW = canvas.parentElement ? canvas.parentElement.clientWidth - 32 : 300;
-  const width = Math.max(240, Math.min(parentW, window.innerWidth - 56));
-  const height = window.innerWidth <= 860 ? 150 : (Number(canvas.getAttribute("height")) || 180);
-  canvas.style.width = width + "px";
-  canvas.style.height = height + "px";
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, width, height);
-
-  const maxVal = Math.max(10, ...values.map((v) => Math.abs(Number(v) || 0)));
-  const padTop = 20;
-  const padBottom = 34;
-  const chartH = height - padTop - padBottom;
-  const slotW = width / Math.max(1, labels.length);
-  const barW = Math.min(52, slotW * 0.48);
-
-  const isLight = document.documentElement.getAttribute("data-theme") === "light";
-  ctx.strokeStyle = isLight ? "rgba(37, 99, 235, 0.18)" : "rgba(56, 189, 248, 0.2)";
-  ctx.beginPath();
-  ctx.moveTo(10, height - padBottom);
-  ctx.lineTo(width - 10, height - padBottom);
-  ctx.stroke();
-
-  labels.forEach((lbl, idx) => {
-    const val = Math.max(0, Number(values[idx]) || 0);
-    const barH = (val / maxVal) * chartH;
-    const x = idx * slotW + (slotW - barW) / 2;
-    const y = height - padBottom - barH;
-
-    ctx.fillStyle = colors[idx % colors.length] || (isLight ? "#2563eb" : "#38bdf8");
-    ctx.beginPath();
-    ctx.roundRect(x, y, barW, barH, 8);
-    ctx.fill();
-
-    ctx.fillStyle = isLight ? "#0a1936" : "#f0f6ff";
-    ctx.font = "11px Inter, system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(lbl, x + barW / 2, height - 14);
-    ctx.fillText("₱" + Math.round(val).toLocaleString(), x + barW / 2, Math.max(12, y - 5));
-  });
+/* Top crisp icy-blue highlight line on cards */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(180deg, rgba(125, 211, 252, 0.24), transparent 42%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.7;
+  transition: opacity 0.25s ease;
 }
 
-/* ============================================================================
-   CATEGORY 7: HOME DASHBOARD, PORTFOLIO FILTERS & CONTACT FORM
-   ============================================================================ */
-function renderHomeDashboard() {
-  renderProfileInfo();
+[data-theme="light"] .card::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), transparent 45%);
+}
 
-  const totalBalance = appState.accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
-  const savingsAcc = appState.accounts.find((a) => a.id === "acc-savings");
-  const goalSaved = (appState.savingsGoals || []).reduce((s, g) => s + (Number(g.saved) || 0), 0);
-  const totalSavings = (savingsAcc ? Number(savingsAcc.balance) || 0 : 0) + goalSaved;
+.card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(56, 189, 248, 0.42);
+  box-shadow: var(--shadow-hover);
+}
 
-  const totalIncome = appState.transactions
-    .filter((t) => t.type === "income")
-    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+[data-theme="light"] .card:hover {
+  border-color: rgba(37, 99, 235, 0.35);
+}
 
-  const totalExpenses = appState.transactions
-    .filter((t) => t.type === "expense")
-    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+.card:hover::before {
+  opacity: 1;
+}
 
-  const setText = (id, text) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = text;
-  };
+.content-area > *:nth-child(1) { animation-delay: 0.03s; }
+.content-area > *:nth-child(2) { animation-delay: 0.08s; }
+.content-area > *:nth-child(3) { animation-delay: 0.13s; }
+.content-area > *:nth-child(4) { animation-delay: 0.18s; }
+.content-area > *:nth-child(5) { animation-delay: 0.23s; }
 
-  setText("homeTotalBalance", formatPeso(totalBalance));
-  setText("homeTotalIncome", formatPeso(totalIncome));
-  setText("homeTotalExpenses", formatPeso(totalExpenses));
-  setText("homeTotalSavings", formatPeso(totalSavings));
+.card-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 
-  const cap = Number(appState.budgets.overall) || 0;
-  const pct = cap > 0 ? Math.min(100, Math.round((totalExpenses / cap) * 100)) : 0;
-  setText("homeBudgetSpent", `${formatPeso(totalExpenses)} spent`);
-  setText("homeBudgetCap", `Budget: ${formatPeso(cap)}`);
-  setText("homeBudgetRemaining", `Remaining: ${formatPeso(Math.max(0, cap - totalExpenses))}`);
+.hero-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  background:
+    radial-gradient(circle at top right, rgba(56, 189, 248, 0.16), transparent 55%),
+    var(--bg-card);
+  border: 1px solid var(--border-color);
+}
 
-  const bar = document.getElementById("homeBudgetBar");
-  if (bar) {
-    bar.style.width = `${pct}%`;
-    bar.style.background =
-      pct >= 100
-        ? "var(--negative)"
-        : pct >= 80
-        ? "var(--warning)"
-        : "linear-gradient(90deg, var(--accent), var(--accent-2))";
+.hero-profile {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 680px;
+}
+
+.eyebrow {
+  color: var(--accent-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.small-text {
+  font-size: 0.83rem;
+}
+
+.link-accent {
+  color: var(--accent-2);
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid transparent;
+  transition: all 0.22s ease;
+}
+
+.link-accent:hover {
+  transform: translateX(3px);
+  border-color: var(--border-color);
+  background: var(--bg-hover);
+}
+
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 5. SLEEK BLUE PILL BUTTONS WITH SHINE & SPRING HOVER */
+.btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    color 0.2s ease;
+}
+
+.btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -110%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: skewX(-25deg);
+  transition: left 0.5s ease;
+  pointer-events: none;
+}
+
+.btn:hover::after {
+  left: 145%;
+}
+
+.btn:hover {
+  transform: translateY(-2px) scale(1.02);
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.btn-sm {
+  padding: 6px 13px;
+  font-size: 0.78rem;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--accent-contrast);
+  font-weight: 700;
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, var(--accent-hover), var(--accent));
+  box-shadow: 0 8px 24px var(--accent-glow);
+}
+
+.btn-outline {
+  background-color: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+.btn-outline:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--accent-2);
+  box-shadow: 0 6px 16px var(--accent-soft);
+}
+
+.btn-danger-outline {
+  background-color: transparent;
+  border-color: rgba(248, 113, 113, 0.45);
+  color: var(--negative);
+}
+
+.btn-danger-outline:hover {
+  background-color: rgba(248, 113, 113, 0.14);
+  border-color: var(--negative);
+}
+
+.icon-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.95rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+}
+
+.icon-btn:hover {
+  transform: scale(1.08);
+  border-color: var(--accent-2);
+  background: var(--bg-hover);
+}
+
+/* 6. KPI CARDS WITH BLUE HOVER GLOW SWEEP */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+  padding: 20px 22px;
+}
+
+.kpi-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent, var(--accent-soft), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+
+.kpi-card:hover::after {
+  transform: translateX(100%);
+}
+
+.kpi-label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.kpi-value {
+  font-size: 1.72rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.kpi-meta {
+  font-size: 0.76rem;
+}
+
+.positive { color: var(--positive); }
+.negative { color: var(--negative); }
+.warning-text { color: var(--warning); }
+.accent { color: var(--accent-2); }
+
+.dashboard-split,
+.two-col-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 16px;
+}
+
+.three-col-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  margin: 12px 0 8px;
+}
+
+.progress-track {
+  height: 10px;
+  background-color: var(--bg-main);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  border-radius: 999px;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+}
+
+.stack-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: var(--bg-main);
+  border: 1px solid var(--border-color);
+  font-size: 0.86rem;
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.22s ease,
+    background-color 0.22s ease;
+}
+
+.list-row:hover {
+  transform: translateX(5px);
+  border-color: var(--accent-2);
+  background-color: var(--bg-hover);
+}
+
+.clean-list {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.skill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag {
+  background: var(--bg-main);
+  border: 1px solid var(--border-color);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.22s ease, background-color 0.22s ease;
+}
+
+.tag:hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: var(--accent-2);
+  background-color: var(--accent-soft);
+}
+
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.project-thumb {
+  height: 124px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(56, 189, 248, 0.14));
+  border: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+  transition: transform 0.28s ease, border-color 0.28s ease;
+}
+
+.card:hover .project-thumb {
+  transform: scale(1.02);
+  border-color: var(--accent-2);
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.contact-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+/* 7. FORMS & INPUTS */
+.form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.form-group label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.input {
+  width: 100%;
+  background: var(--bg-main);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 9px 13px;
+  font-size: 0.88rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input:hover {
+  border-color: var(--accent-2);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.form-actions,
+.inline-controls,
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--border-color);
+  margin: 16px 0;
+}
+
+.toast-container {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast {
+  background: var(--bg-card-solid);
+  border: 1px solid var(--accent-2);
+  color: var(--text-primary);
+  padding: 11px 16px;
+  border-radius: 999px;
+  box-shadow: var(--shadow-hover);
+  font-size: 0.84rem;
+  font-weight: 600;
+  animation: cardFadeSlideUp 0.3s ease;
+}
+
+.mobile-only {
+  display: none;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+/* 8. MOBILE DRAWER & RESPONSIVE RULES */
+@media (max-width: 860px) {
+  .mobile-only {
+    display: inline-grid;
   }
 
-  const recentTxEl = document.getElementById("homeRecentTransactions");
-  if (recentTxEl) {
-    if (!appState.transactions.length) {
-      recentTxEl.innerHTML = `<p class="muted small-text">No transactions recorded yet.</p>`;
-    } else {
-      recentTxEl.innerHTML = appState.transactions
-        .slice(-5)
-        .reverse()
-        .map((tx) => {
-          const sign = tx.type === "income" ? "+" : tx.type === "expense" ? "-" : "⇄";
-          const cls = tx.type === "income" ? "positive" : tx.type === "expense" ? "negative" : "accent";
-          return `<div class="list-row">
-            <div><strong>${tx.category || tx.type}</strong> <span class="muted small-text">· ${tx.date || ""}</span></div>
-            <strong class="${cls}">${sign}${formatPeso(tx.amount)}</strong>
-          </div>`;
-        })
-        .join("");
-    }
+  .sidebar-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 8, 23, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 900;
   }
 
-  const recentPayEl = document.getElementById("homeRecentPayroll");
-  if (recentPayEl) {
-    const saved = appState.payroll.savedPayrolls || [];
-    if (!saved.length) {
-      recentPayEl.innerHTML = `<p class="muted small-text">No saved payroll records yet.</p>`;
-    } else {
-      recentPayEl.innerHTML = saved
-        .slice(-3)
-        .reverse()
-        .map((p) => `<div class="list-row"><span>${p.periodLabel}</span><strong>${formatPeso(p.netPay)}</strong></div>`)
-        .join("");
-    }
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 268px;
+    max-width: 80vw;
+    height: 100dvh;
+    padding: 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background-color: var(--bg-sidebar-mobile);
+    border-right: 1px solid var(--border-color);
+    box-shadow: 12px 0 36px rgba(2, 8, 23, 0.75);
+    z-index: 1000;
+    transform: translateX(-105%);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  drawSimpleBarChart(
-    "homeSummaryChart",
-    ["Income", "Expenses", "Savings"],
-    [totalIncome, totalExpenses, totalSavings],
-    ["#34d399", "#f87171", "#38bdf8"]
-  );
-}
-
-function renderPortfolioPage(filter = "All") {
-  const grid = document.getElementById("portfolioGrid");
-  if (!grid) return;
-
-  const list = filter === "All"
-    ? DEFAULT_PROJECTS
-    : DEFAULT_PROJECTS.filter((p) => p.stack.includes(filter));
-
-  grid.innerHTML = list
-    .map(
-      (proj) => `<article class="card">
-        <div class="project-thumb">${proj.stack.join(" · ")}</div>
-        <h3>${proj.title}</h3>
-        <p class="muted small-text" style="margin: 8px 0 12px;">${proj.description}</p>
-        <div class="skill-tags" style="margin-bottom: 12px;">
-          ${proj.stack.map((s) => `<span class="tag">${s}</span>`).join("")}
-        </div>
-        <a href="${proj.link}" class="link-accent">Open Project →</a>
-      </article>`
-    )
-    .join("");
-}
-
-function initPortfolioFilters() {
-  const group = document.getElementById("projectFilterGroup");
-  if (!group) return;
-  renderPortfolioPage("All");
-  group.addEventListener("click", (e) => {
-    const btn = e.target.closest("button[data-filter]");
-    if (!btn) return;
-    group.querySelectorAll("button").forEach((b) => {
-      b.classList.remove("btn-primary");
-      b.classList.add("btn-outline");
-    });
-    btn.classList.remove("btn-outline");
-    btn.classList.add("btn-primary");
-    renderPortfolioPage(btn.dataset.filter);
-  });
-}
-
-function initContactPage() {
-  const form = document.getElementById("contactForm");
-  if (!form) return;
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const sender = document.getElementById("contactSender").value.trim();
-    const email = document.getElementById("contactEmail").value.trim();
-    const message = document.getElementById("contactMessage").value.trim();
-    if (!sender || !email || !message) return;
-
-    appState.messages = appState.messages || [];
-    appState.messages.push({ id: Date.now(), sender, email, message, date: todayISO() });
-    saveState(appState);
-    form.reset();
-    const status = document.getElementById("contactStatus");
-    if (status) status.textContent = "Message saved locally in your browser storage.";
-    showToast("Message saved locally.");
-  });
-}
-
-/* ============================================================================
-   CATEGORY 8: BLUE CURSOR SPOTLIGHT & CLICK RIPPLE (PC ONLY)
-   ============================================================================ */
-function spawnMoneyParticle(x, y, burst = false) {
-  const moneyIcons = ["₱", "•", "✦"];
-  const particle = document.createElement("span");
-  particle.className = "money-cursor-particle";
-
-  const icon = moneyIcons[Math.floor(Math.random() * moneyIcons.length)];
-  particle.textContent = icon;
-  if (icon === "₱") {
-    particle.classList.add("money-cursor-peso");
+  .sidebar.open {
+    transform: translateX(0);
   }
 
-  particle.style.left = `${x}px`;
-  particle.style.top = `${y}px`;
-
-  const spread = burst ? 90 : 42;
-  const driftX = (Math.random() - 0.5) * spread;
-  const rotation = (Math.random() - 0.5) * 60;
-  particle.style.setProperty("--drift-x", `${driftX}px`);
-  particle.style.setProperty("--rot", `${rotation}deg`);
-
-  document.body.appendChild(particle);
-
-  setTimeout(() => {
-    particle.remove();
-  }, 1000);
-}
-
-function spawnClickRipple(x, y) {
-  const ripple = document.createElement("span");
-  ripple.className = "money-click-ripple";
-  ripple.style.left = `${x}px`;
-  ripple.style.top = `${y}px`;
-  document.body.appendChild(ripple);
-  setTimeout(() => ripple.remove(), 600);
-}
-
-function initMoneyCursorTrail() {
-  const isDesktop = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  if (!isDesktop) return;
-
-  const halo = document.createElement("div");
-  halo.className = "cursor-glow-orb";
-  halo.style.opacity = "0";
-  document.body.appendChild(halo);
-
-  let targetX = 0;
-  let targetY = 0;
-  let currentX = 0;
-  let currentY = 0;
-  let hasMoved = false;
-
-  function animateHalo() {
-    if (hasMoved) {
-      currentX += (targetX - currentX) * 0.24;
-      currentY += (targetY - currentY) * 0.24;
-      halo.style.left = `${currentX}px`;
-      halo.style.top = `${currentY}px`;
-    }
-    requestAnimationFrame(animateHalo);
+  .nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
-  requestAnimationFrame(animateHalo);
 
-  let lastSpawnTime = 0;
-  const spawnInterval = 55;
+  .nav-link {
+    display: block;
+    text-decoration: none;
+    color: var(--text-muted);
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-weight: 500;
+    font-size: 0.9rem;
+  }
 
-  document.addEventListener("mousemove", (e) => {
-    targetX = e.clientX;
-    targetY = e.clientY;
-    if (!hasMoved) {
-      currentX = targetX;
-      currentY = targetY;
-      hasMoved = true;
-      halo.style.opacity = "1";
-    }
+  .nav-link.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: var(--accent-contrast);
+    font-weight: 700;
+  }
 
-    const now = Date.now();
-    if (now - lastSpawnTime < spawnInterval) return;
-    lastSpawnTime = now;
-    spawnMoneyParticle(e.clientX, e.clientY, false);
-  });
+  .sidebar-footer {
+    margin-top: auto;
+  }
 
-  document.addEventListener("mouseleave", () => {
-    halo.style.opacity = "0";
-  });
+  .topbar {
+    position: sticky;
+    top: 0;
+    padding: 0 12px;
+    height: 58px;
+    background-color: var(--bg-surface);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-color);
+  }
 
-  document.addEventListener("mouseenter", () => {
-    if (hasMoved) halo.style.opacity = "1";
-  });
+  .date-badge {
+    font-size: 0.74rem;
+    padding: 5px 10px;
+  }
 
-  document.addEventListener("click", (e) => {
-    halo.classList.add("clicking");
-    setTimeout(() => halo.classList.remove("clicking"), 180);
-    spawnClickRipple(e.clientX, e.clientY);
+  .profile-chip {
+    padding: 4px 10px 4px 5px;
+    font-size: 0.76rem;
+  }
 
-    for (let i = 0; i < 4; i++) {
-      spawnMoneyParticle(e.clientX, e.clientY, true);
-    }
-  });
+  .content-area {
+    padding: 14px;
+    gap: 14px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .hero-profile {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .kpi-value {
+    font-size: 1.24rem;
+  }
+
+  .dashboard-split,
+  .two-col-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
-/* ============================================================================
-   CATEGORY 9: APP INITIALIZATION
-   ============================================================================ */
-document.addEventListener("DOMContentLoaded", () => {
-  initSharedChrome();
-  renderHomeDashboard();
-  initPortfolioFilters();
-  initContactPage();
-  initMoneyCursorTrail();
-});
+@media print {
+  .sidebar,
+  .topbar,
+  .toast-container,
+  .btn,
+  form,
+  .subtab-bar,
+  .quick-actions,
+  .cursor-glow-orb,
+  .money-cursor-particle,
+  .money-click-ripple {
+    display: none !important;
+  }
 
-// Register PWA Service Worker
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch((err) => {
-      console.warn("Service worker registration failed:", err);
-    });
-  });
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body::before {
+    display: none !important;
+  }
+
+  .card {
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+}
+
+/* 9. BLUE CURSOR SPOTLIGHT & CLICK RIPPLE (PC ONLY) */
+.cursor-glow-orb {
+  position: fixed;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--accent-2);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.22), transparent 72%);
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%, -50%);
+  transition: width 0.2s ease, height 0.2s ease, opacity 0.25s ease;
+}
+
+.cursor-glow-orb.clicking {
+  width: 46px;
+  height: 46px;
+  border-color: var(--accent);
+}
+
+.money-click-ripple {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent-2);
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%, -50%) scale(0.4);
+  animation: clickRippleWave 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes clickRippleWave {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(4);
+  }
+}
+
+.money-cursor-particle {
+  position: fixed;
+  pointer-events: none;
+  user-select: none;
+  z-index: 9999;
+  font-size: 16px;
+  color: var(--accent-2);
+  transform: translate(-50%, -50%);
+  animation: moneyTrailSwirl 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.money-cursor-peso {
+  color: var(--accent-2);
+  font-weight: 800;
+  font-size: 15px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-card-solid);
+  border: 1px solid var(--border-color);
+}
+
+@keyframes moneyTrailSwirl {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+  }
+  20% {
+    opacity: 0.95;
+    transform: translate(calc(-50% + calc(var(--drift-x) * 0.25)), calc(-50% - 10px)) scale(1.1) rotate(calc(var(--rot) * 0.45));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + calc(var(--drift-x) * 1.3)), calc(-50% - 64px)) scale(0.6) rotate(calc(var(--rot) * 1.5));
+  }
 }
