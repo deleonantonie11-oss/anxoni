@@ -1,5 +1,5 @@
 /* ============================================================================
-   CATEGORY 1: GLOBAL STATE, TOASTS & THEME SWITCHER (DARK & LIGHT BLUE MODE)
+   CATEGORY 1: GLOBAL STATE, TOASTS & CIRCULAR THEME SWITCHER (DARK / LIGHT)
    ============================================================================ */
 const appState = loadState();
 
@@ -14,8 +14,8 @@ function showToast(msg) {
 }
 
 function getInitials(name) {
-  const parts = String(name || "AR").trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "AR";
+  const parts = String(name || "AD").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "AD";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
@@ -32,15 +32,21 @@ function updateTopbarFormatting() {
     );
   }
 
+  const mode = appState.theme === "light" ? "light" : "dark";
   const btn = document.getElementById("themeToggle");
   if (btn) {
-    const mode = appState.theme === "light" ? "light" : "dark";
     if (isMobile) {
       btn.textContent = mode === "dark" ? "☀️" : "🌙";
       btn.setAttribute("aria-label", mode === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode");
     } else {
       btn.textContent = mode === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
     }
+  }
+
+  const lockThemeBtn = document.getElementById("lockScreenThemeBtn");
+  if (lockThemeBtn) {
+    lockThemeBtn.textContent = mode === "dark" ? "☀️" : "🌙";
+    lockThemeBtn.setAttribute("aria-label", mode === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode");
   }
 }
 
@@ -52,28 +58,72 @@ function applyTheme(theme) {
   updateTopbarFormatting();
 }
 
+function toggleThemeWithRipple(event) {
+  const next = appState.theme === "dark" ? "light" : "dark";
+  const btn = event?.currentTarget || document.getElementById("themeToggle");
+
+  if (!document.startViewTransition || !btn) {
+    applyTheme(next);
+    if (typeof renderAllCharts === "function") renderAllCharts();
+    if (typeof renderHomeDashboard === "function") renderHomeDashboard();
+    return;
+  }
+
+  const r = btn.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  const end = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  );
+
+  const transition = document.startViewTransition(() => {
+    applyTheme(next);
+    if (typeof renderAllCharts === "function") renderAllCharts();
+    if (typeof renderHomeDashboard === "function") renderHomeDashboard();
+  });
+
+  transition.ready.then(() => {
+    document.documentElement.animate(
+      {
+        clipPath: [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${end}px at ${x}px ${y}px)`
+        ]
+      },
+      {
+        duration: 580,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        pseudoElement: "::view-transition-new(root)"
+      }
+    );
+  });
+}
+
 /* ============================================================================
-   CATEGORY 2: OWNER ACCESS & PUBLIC VIEW-ONLY MODE GUARD
+   CATEGORY 2: SINGLE FULL-SITE LOCK GUARD (UNLOCKS ENTIRE WEBSITE AT ONCE)
    ============================================================================ */
 function updateAccessModeUI() {
   const isOwner = typeof isOwnerAuthenticated === "function" && isOwnerAuthenticated();
-  document.body.classList.toggle("viewer-mode", !isOwner);
-  document.body.classList.toggle("owner-mode", isOwner);
+  document.body.classList.toggle("site-locked", !isOwner);
+  document.body.classList.toggle("site-unlocked", isOwner);
+
+  const lockScreen = document.getElementById("fullSiteLockScreen");
+  if (lockScreen) {
+    lockScreen.style.display = isOwner ? "none" : "flex";
+    if (!isOwner) {
+      setTimeout(() => document.getElementById("fullLockPasswordInput")?.focus(), 80);
+    }
+  }
 
   const authBtn = document.getElementById("ownerAuthBtn");
   if (authBtn) {
     const isMobile = window.innerWidth <= 860;
-    if (isOwner) {
-      authBtn.textContent = isMobile ? "🔓" : "🔓 Owner";
-      authBtn.title = "Owner Mode Active — Click to Logout";
-      authBtn.classList.remove("btn-outline");
-      authBtn.classList.add("btn-primary");
-    } else {
-      authBtn.textContent = isMobile ? "🔒" : "🔒 Owner Login";
-      authBtn.title = "Public View-Only Mode — Click for Owner Login";
-      authBtn.classList.remove("btn-primary");
-      authBtn.classList.add("btn-outline");
-    }
+    authBtn.textContent = isMobile ? "🔒" : "🔒 Lock Site";
+    authBtn.title = "Lock entire website";
+    authBtn.classList.remove("btn-outline");
+    authBtn.classList.add("btn-primary");
+    authBtn.style.display = isOwner ? "inline-flex" : "none";
   }
 
   if (typeof updateSyncStatusBadge === "function") {
@@ -82,46 +132,52 @@ function updateAccessModeUI() {
 }
 
 function initOwnerAuthUI() {
-  if (!document.getElementById("viewerModeProtectionStyle")) {
+  if (!document.getElementById("fullSiteLockStyle")) {
     const style = document.createElement("style");
-    style.id = "viewerModeProtectionStyle";
+    style.id = "fullSiteLockStyle";
     style.textContent = `
-      body.viewer-mode #openPortfolioEditorBtn,
-      body.viewer-mode #aboutEditProfileBtn,
-      body.viewer-mode #transactionForm,
-      body.viewer-mode #accountBalanceForm,
-      body.viewer-mode #overallBudgetForm,
-      body.viewer-mode #categoryBudgetForm,
-      body.viewer-mode #customCategoryForm,
-      body.viewer-mode #savingsGoalForm,
-      body.viewer-mode #payrollSettingsForm,
-      body.viewer-mode #shiftEntryForm,
-      body.viewer-mode #savePayrollBtn,
-      body.viewer-mode #resetDataBtn,
-      body.viewer-mode #resetAllBtn,
-      body.viewer-mode .delete-btn,
-      body.viewer-mode .btn-delete-cat,
-      body.viewer-mode [data-owner-only="true"] {
-        display: none !important;
+      body.site-locked {
+        overflow: hidden !important;
       }
-      body.viewer-mode .profile-chip {
+      body.site-locked .app-shell,
+      body.site-locked #sidebar {
+        filter: blur(18px);
         pointer-events: none !important;
-        cursor: default !important;
+        user-select: none !important;
       }
-      .viewer-banner-note {
-        display: none;
-        padding: 9px 14px;
-        border-radius: 12px;
-        background: rgba(56, 189, 248, 0.1);
-        border: 1px solid var(--border-color);
-        color: var(--text-muted);
-        font-size: 0.8rem;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-      }
-      body.viewer-mode .viewer-banner-note {
+      #fullSiteLockScreen {
+        position: fixed;
+        inset: 0;
+        z-index: 20000;
+        background:
+          radial-gradient(circle at top, rgba(56, 189, 248, 0.16), transparent 60%),
+          var(--bg-main);
         display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .full-lock-card {
+        width: 100%;
+        max-width: 410px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 24px;
+        padding: 28px 24px;
+        box-shadow: var(--shadow-hover);
+      }
+      .full-lock-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: var(--bg-main);
+        border: 1px solid var(--border-color);
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--accent-2);
       }
     `;
     document.head.appendChild(style);
@@ -132,104 +188,78 @@ function initOwnerAuthUI() {
     const authBtn = document.createElement("button");
     authBtn.type = "button";
     authBtn.id = "ownerAuthBtn";
-    authBtn.className = "btn btn-outline btn-sm";
+    authBtn.className = "btn btn-primary btn-sm";
     topbarRight.insertBefore(authBtn, topbarRight.firstChild);
 
     authBtn.addEventListener("click", () => {
       if (typeof isOwnerAuthenticated === "function" && isOwnerAuthenticated()) {
-        if (confirm("Logout from Owner Mode and switch back to Public View-Only?")) {
-          logoutOwner();
-          updateAccessModeUI();
-          showToast("Switched to Public View-Only mode.");
-        }
-      } else {
-        document.getElementById("ownerLoginModal").style.display = "flex";
-        document.getElementById("ownerPasswordInput")?.focus();
+        logoutOwner();
+        updateAccessModeUI();
+        showToast("Website locked.");
       }
     });
   }
 
-  const contentArea = document.querySelector(".content-area");
-  if (contentArea && !document.getElementById("viewerBannerNote")) {
-    const note = document.createElement("div");
-    note.id = "viewerBannerNote";
-    note.className = "viewer-banner-note";
-    note.innerHTML = `
-      <span>👁️ <strong>Public View-Only Mode</strong> — Visitors can view all sections, while editing is locked to the owner.</span>
-      <button type="button" id="bannerOwnerLoginTrigger" class="btn btn-outline btn-sm">🔒 Owner Login</button>
-    `;
-    contentArea.insertBefore(note, contentArea.firstChild);
-    document.getElementById("bannerOwnerLoginTrigger")?.addEventListener("click", () => {
-      document.getElementById("ownerLoginModal").style.display = "flex";
-    });
-  }
-
-  if (!document.getElementById("ownerLoginModal")) {
-    const modal = document.createElement("div");
-    modal.id = "ownerLoginModal";
-    modal.style.cssText =
-      "display:none;position:fixed;inset:0;background:rgba(2,10,23,0.78);backdrop-filter:blur(5px);z-index:12000;align-items:center;justify-content:center;padding:16px;";
-    modal.innerHTML = `
-      <div class="card" style="width:100%;max-width:400px;margin:auto;">
-        <div class="card-header-row" style="margin-bottom:12px;">
-          <h2>🔒 Owner Admin Login</h2>
-          <button type="button" id="closeOwnerLoginBtn" class="icon-btn" aria-label="Close">✕</button>
+  if (!document.getElementById("fullSiteLockScreen")) {
+    const lockOverlay = document.createElement("div");
+    lockOverlay.id = "fullSiteLockScreen";
+    lockOverlay.innerHTML = `
+      <div class="full-lock-card">
+        <div class="card-header-row" style="margin-bottom:18px;">
+          <span class="full-lock-badge">
+            <span class="brand-dot"></span>
+            <span>ANXONI · PRIVATE HUB</span>
+          </span>
+          <button type="button" id="lockScreenThemeBtn" class="icon-btn" aria-label="Toggle Theme">☀️</button>
         </div>
-        <p class="muted small-text" style="margin-bottom:14px;">Sign in with your Firebase Admin account to unlock editing across Portfolio, Budget, and Salary.</p>
-        <form id="ownerLoginForm" class="form-grid">
+
+        <h2 style="font-size:1.35rem;margin-bottom:6px;">🔒 Website Locked</h2>
+        <p class="muted small-text" style="margin-bottom:18px;">
+          Enter your Firebase Owner credentials to unlock the entire dashboard, schedule, budget, and payroll system.
+        </p>
+
+        <form id="fullLockLoginForm" class="form-grid">
           <div class="form-group">
-            <label for="ownerEmailInput">Admin Email</label>
-            <input type="email" id="ownerEmailInput" class="input" value="deleonantonie11@gmail.com" required />
+            <label for="fullLockEmailInput">Owner Email</label>
+            <input type="email" id="fullLockEmailInput" class="input" value="deleonantonie11@gmail.com" required />
           </div>
           <div class="form-group">
-            <label for="ownerPasswordInput">Password</label>
-            <input type="password" id="ownerPasswordInput" class="input" placeholder="Enter your password" required />
+            <label for="fullLockPasswordInput">Password</label>
+            <input type="password" id="fullLockPasswordInput" class="input" placeholder="Enter your password" required />
           </div>
-          <p id="ownerLoginError" class="negative small-text" style="display:none;"></p>
-          <div class="form-actions">
-            <button type="submit" id="ownerLoginSubmitBtn" class="btn btn-primary">Unlock Owner Mode</button>
-            <button type="button" id="cancelOwnerLoginBtn" class="btn btn-outline">Cancel</button>
-          </div>
+          <p id="fullLockLoginError" class="negative small-text" style="display:none;"></p>
+          <button type="submit" id="fullLockSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:4px;padding:11px 18px;">
+            🔓 Unlock Entire Website
+          </button>
         </form>
       </div>
     `;
-    document.body.appendChild(modal);
+    document.body.appendChild(lockOverlay);
 
-    const closeLogin = () => {
-      modal.style.display = "none";
-      const errEl = document.getElementById("ownerLoginError");
-      if (errEl) errEl.style.display = "none";
-    };
+    document.getElementById("lockScreenThemeBtn")?.addEventListener("click", toggleThemeWithRipple);
 
-    document.getElementById("closeOwnerLoginBtn")?.addEventListener("click", closeLogin);
-    document.getElementById("cancelOwnerLoginBtn")?.addEventListener("click", closeLogin);
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) closeLogin();
-    });
-
-    document.getElementById("ownerLoginForm")?.addEventListener("submit", async (e) => {
+    document.getElementById("fullLockLoginForm")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = document.getElementById("ownerEmailInput").value.trim();
-      const password = document.getElementById("ownerPasswordInput").value;
-      const errEl = document.getElementById("ownerLoginError");
-      const submitBtn = document.getElementById("ownerLoginSubmitBtn");
+      const email = document.getElementById("fullLockEmailInput").value.trim();
+      const password = document.getElementById("fullLockPasswordInput").value;
+      const errEl = document.getElementById("fullLockLoginError");
+      const submitBtn = document.getElementById("fullLockSubmitBtn");
 
       submitBtn.disabled = true;
-      submitBtn.textContent = "Verifying...";
+      submitBtn.textContent = "Unlocking...";
       errEl.style.display = "none";
 
       try {
         await loginAsOwner(email, password);
-        document.getElementById("ownerPasswordInput").value = "";
-        closeLogin();
+        document.getElementById("fullLockPasswordInput").value = "";
         updateAccessModeUI();
-        showToast("Welcome back, Antonie! Owner Mode unlocked.");
+        showToast("Welcome back, Antonie! Website unlocked.");
       } catch (err) {
-        errEl.textContent = err.message || "Login failed.";
+        errEl.textContent = err.message || "Incorrect password or login failed.";
         errEl.style.display = "block";
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Unlock Owner Mode";
+        submitBtn.textContent = "🔓 Unlock Entire Website";
       }
     });
   }
@@ -238,7 +268,7 @@ function initOwnerAuthUI() {
 }
 
 /* ============================================================================
-   CATEGORY 3: RESPONSIVE SIDEBAR & MOBILE VIEWPORT LAYOUT FIX
+   CATEGORY 3: RESPONSIVE TOP PILL NAV & MOBILE DRAWER PLACEMENT
    ============================================================================ */
 function syncResponsiveSidebarPlacement() {
   const appShell = document.querySelector(".app-shell");
@@ -258,131 +288,6 @@ function syncResponsiveSidebarPlacement() {
     if (sidebar.parentElement !== appShell) {
       appShell.insertBefore(sidebar, appShell.firstChild);
     }
-  }
-
-  let styleTag = document.getElementById("responsiveSidebarOverrideStyle");
-  if (!styleTag) {
-    styleTag = document.createElement("style");
-    styleTag.id = "responsiveSidebarOverrideStyle";
-    styleTag.textContent = `
-      @media (min-width: 861px) {
-        .app-shell {
-          display: flex !important;
-          align-items: flex-start !important;
-        }
-        #sidebar.sidebar {
-          position: sticky !important;
-          top: 0 !important;
-          left: 0 !important;
-          width: 256px !important;
-          height: 100vh !important;
-          transform: none !important;
-          z-index: 25 !important;
-        }
-      }
-      @media (max-width: 860px) {
-        html, body, .app-shell, .main-wrapper {
-          width: 100% !important;
-          max-width: 100vw !important;
-          overflow-x: clip !important;
-          height: auto !important;
-        }
-        .topbar {
-          width: 100% !important;
-          padding: 0 10px !important;
-          height: 58px !important;
-          gap: 6px !important;
-        }
-        .topbar-left, .topbar-right {
-          gap: 6px !important;
-        }
-        .date-badge {
-          font-size: 0.74rem !important;
-          padding: 5px 9px !important;
-          max-width: none !important;
-          overflow: visible !important;
-        }
-        #themeToggle, #ownerAuthBtn {
-          padding: 6px 9px !important;
-          font-size: 0.85rem !important;
-        }
-        .profile-chip {
-          padding: 4px 9px 4px 4px !important;
-          font-size: 0.76rem !important;
-          max-width: 132px !important;
-        }
-        .profile-chip #headerName {
-          overflow: hidden !important;
-          text-overflow: ellipsis !important;
-          white-space: nowrap !important;
-        }
-        .content-area {
-          width: 100% !important;
-          max-width: 100% !important;
-          padding: 12px !important;
-          gap: 12px !important;
-        }
-        .card, .hero-card, .dashboard-split, .two-col-grid {
-          width: 100% !important;
-          max-width: 100% !important;
-          min-width: 0 !important;
-        }
-        .dashboard-split, .two-col-grid {
-          grid-template-columns: 1fr !important;
-        }
-        .kpi-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-          gap: 10px !important;
-        }
-        canvas {
-          max-width: 100% !important;
-          display: block !important;
-        }
-        .list-row {
-          flex-wrap: wrap !important;
-          gap: 6px !important;
-        }
-        .sidebar-backdrop {
-          display: none !important;
-          position: fixed !important;
-          inset: 0 !important;
-          background: rgba(2, 10, 23, 0.65) !important;
-          z-index: 9990 !important;
-        }
-        .sidebar-backdrop.open {
-          display: block !important;
-        }
-        #sidebar.sidebar {
-          position: fixed !important;
-          top: 0 !important;
-          left: 0 !important;
-          bottom: 0 !important;
-          width: 265px !important;
-          max-width: 80vw !important;
-          height: 100dvh !important;
-          z-index: 10000 !important;
-          background: #071428 !important;
-          border-right: 1px solid #38bdf8 !important;
-          box-shadow: 12px 0 36px rgba(0, 0, 0, 0.7) !important;
-          transform: translateX(-105%) !important;
-          pointer-events: auto !important;
-        }
-        [data-theme="light"] #sidebar.sidebar {
-          background: #f0f9ff !important;
-          border-right: 1px solid #0284c7 !important;
-        }
-        #sidebar.sidebar.open {
-          transform: translateX(0) !important;
-        }
-        #sidebar.sidebar .nav-link {
-          pointer-events: auto !important;
-          cursor: pointer !important;
-          position: relative !important;
-          z-index: 10001 !important;
-        }
-      }
-    `;
-    document.head.appendChild(styleTag);
   }
 }
 
@@ -421,7 +326,7 @@ function initEditProfileFeature() {
     const modal = document.createElement("div");
     modal.id = "editProfileModal";
     modal.style.cssText =
-      "display:none;position:fixed;inset:0;background:rgba(2,10,23,0.72);backdrop-filter:blur(4px);z-index:11000;align-items:center;justify-content:center;padding:16px;";
+      "display:none;position:fixed;inset:0;background:rgba(6,13,31,0.78);backdrop-filter:blur(5px);z-index:11000;align-items:center;justify-content:center;padding:16px;";
     modal.innerHTML = `
       <div class="card" style="width:100%;max-width:460px;margin:auto;position:relative;">
         <div class="card-header-row" style="margin-bottom:12px;">
@@ -430,7 +335,7 @@ function initEditProfileFeature() {
         </div>
         <form id="editProfileForm" class="form-grid">
           <div class="form-group">
-            <label for="profBrandInput">Brand / Sidebar Title</label>
+            <label for="profBrandInput">Brand / Navbar Title</label>
             <input type="text" id="profBrandInput" class="input" placeholder="e.g., ANXONI" required />
           </div>
           <div class="form-group">
@@ -531,11 +436,7 @@ function initSharedChrome() {
   renderProfileInfo();
   initEditProfileFeature();
 
-  document.getElementById("themeToggle")?.addEventListener("click", () => {
-    applyTheme(appState.theme === "dark" ? "light" : "dark");
-    if (typeof renderAllCharts === "function") renderAllCharts();
-    if (typeof renderHomeDashboard === "function") renderHomeDashboard();
-  });
+  document.getElementById("themeToggle")?.addEventListener("click", toggleThemeWithRipple);
 
   const sidebar = document.getElementById("sidebar");
   const backdrop = document.getElementById("sidebarBackdrop");
@@ -561,7 +462,7 @@ function initSharedChrome() {
 }
 
 /* ============================================================================
-   CATEGORY 6: CANVAS BAR CHARTS (RESPONSIVE MOBILE-SAFE WIDTH)
+   CATEGORY 6: CANVAS BAR CHARTS (BLUE PALETTE)
    ============================================================================ */
 function drawSimpleBarChart(canvasId, labels, values, colors) {
   const canvas = document.getElementById(canvasId);
@@ -583,10 +484,10 @@ function drawSimpleBarChart(canvasId, labels, values, colors) {
   const padBottom = 34;
   const chartH = height - padTop - padBottom;
   const slotW = width / Math.max(1, labels.length);
-  const barW = Math.min(54, slotW * 0.5);
+  const barW = Math.min(52, slotW * 0.48);
 
   const isLight = document.documentElement.getAttribute("data-theme") === "light";
-  ctx.strokeStyle = isLight ? "rgba(2, 132, 199, 0.25)" : "rgba(56, 189, 248, 0.25)";
+  ctx.strokeStyle = isLight ? "rgba(37, 99, 235, 0.18)" : "rgba(56, 189, 248, 0.2)";
   ctx.beginPath();
   ctx.moveTo(10, height - padBottom);
   ctx.lineTo(width - 10, height - padBottom);
@@ -598,13 +499,13 @@ function drawSimpleBarChart(canvasId, labels, values, colors) {
     const x = idx * slotW + (slotW - barW) / 2;
     const y = height - padBottom - barH;
 
-    ctx.fillStyle = colors[idx % colors.length] || (isLight ? "#0284c7" : "#38bdf8");
+    ctx.fillStyle = colors[idx % colors.length] || (isLight ? "#2563eb" : "#38bdf8");
     ctx.beginPath();
     ctx.roundRect(x, y, barW, barH, 8);
     ctx.fill();
 
-    ctx.fillStyle = isLight ? "#082f49" : "#f0f9ff";
-    ctx.font = "11px system-ui, sans-serif";
+    ctx.fillStyle = isLight ? "#0a1936" : "#f0f6ff";
+    ctx.font = "11px Inter, system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(lbl, x + barW / 2, height - 14);
     ctx.fillText("₱" + Math.round(val).toLocaleString(), x + barW / 2, Math.max(12, y - 5));
@@ -649,7 +550,12 @@ function renderHomeDashboard() {
   const bar = document.getElementById("homeBudgetBar");
   if (bar) {
     bar.style.width = `${pct}%`;
-    bar.style.backgroundColor = pct >= 100 ? "var(--negative)" : pct >= 80 ? "var(--warning)" : "var(--accent)";
+    bar.style.background =
+      pct >= 100
+        ? "var(--negative)"
+        : pct >= 80
+        ? "var(--warning)"
+        : "linear-gradient(90deg, var(--accent), var(--accent-2))";
   }
 
   const recentTxEl = document.getElementById("homeRecentTransactions");
@@ -686,12 +592,11 @@ function renderHomeDashboard() {
     }
   }
 
-  const isLight = document.documentElement.getAttribute("data-theme") === "light";
   drawSimpleBarChart(
     "homeSummaryChart",
     ["Income", "Expenses", "Savings"],
     [totalIncome, totalExpenses, totalSavings],
-    ["#34d399", "#f87171", isLight ? "#0284c7" : "#38bdf8"]
+    ["#34d399", "#f87171", "#38bdf8"]
   );
 }
 
@@ -756,10 +661,10 @@ function initContactPage() {
 }
 
 /* ============================================================================
-   CATEGORY 8: PREMIUM MONEY CURSOR HALO, TRAIL & CLICK RIPPLE (PC ONLY)
+   CATEGORY 8: BLUE CURSOR SPOTLIGHT & CLICK RIPPLE (PC ONLY)
    ============================================================================ */
 function spawnMoneyParticle(x, y, burst = false) {
-  const moneyIcons = ["💵", "💸", "🪙", "💰", "₱", "💎", "✨"];
+  const moneyIcons = ["₱", "•", "✦"];
   const particle = document.createElement("span");
   particle.className = "money-cursor-particle";
 
@@ -772,9 +677,9 @@ function spawnMoneyParticle(x, y, burst = false) {
   particle.style.left = `${x}px`;
   particle.style.top = `${y}px`;
 
-  const spread = burst ? 115 : 54;
+  const spread = burst ? 90 : 42;
   const driftX = (Math.random() - 0.5) * spread;
-  const rotation = (Math.random() - 0.5) * 90;
+  const rotation = (Math.random() - 0.5) * 60;
   particle.style.setProperty("--drift-x", `${driftX}px`);
   particle.style.setProperty("--rot", `${rotation}deg`);
 
@@ -782,7 +687,7 @@ function spawnMoneyParticle(x, y, burst = false) {
 
   setTimeout(() => {
     particle.remove();
-  }, 1150);
+  }, 1000);
 }
 
 function spawnClickRipple(x, y) {
@@ -791,7 +696,7 @@ function spawnClickRipple(x, y) {
   ripple.style.left = `${x}px`;
   ripple.style.top = `${y}px`;
   document.body.appendChild(ripple);
-  setTimeout(() => ripple.remove(), 650);
+  setTimeout(() => ripple.remove(), 600);
 }
 
 function initMoneyCursorTrail() {
@@ -811,8 +716,8 @@ function initMoneyCursorTrail() {
 
   function animateHalo() {
     if (hasMoved) {
-      currentX += (targetX - currentX) * 0.22;
-      currentY += (targetY - currentY) * 0.22;
+      currentX += (targetX - currentX) * 0.24;
+      currentY += (targetY - currentY) * 0.24;
       halo.style.left = `${currentX}px`;
       halo.style.top = `${currentY}px`;
     }
@@ -821,7 +726,7 @@ function initMoneyCursorTrail() {
   requestAnimationFrame(animateHalo);
 
   let lastSpawnTime = 0;
-  const spawnInterval = 36;
+  const spawnInterval = 55;
 
   document.addEventListener("mousemove", (e) => {
     targetX = e.clientX;
@@ -849,10 +754,10 @@ function initMoneyCursorTrail() {
 
   document.addEventListener("click", (e) => {
     halo.classList.add("clicking");
-    setTimeout(() => halo.classList.remove("clicking"), 200);
+    setTimeout(() => halo.classList.remove("clicking"), 180);
     spawnClickRipple(e.clientX, e.clientY);
 
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 4; i++) {
       spawnMoneyParticle(e.clientX, e.clientY, true);
     }
   });
@@ -877,4 +782,3 @@ if ("serviceWorker" in navigator) {
     });
   });
 }
-
