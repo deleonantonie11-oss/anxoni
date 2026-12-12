@@ -3,19 +3,7 @@ const FIREBASE_API_KEY = "AIzaSyA2NHb03ibIdf_khr_eRJazIdABV1WPbKc";
 const OWNER_UID = "MjEEVGHODRRJXDhm9PbqiYQdFDZ2";
 const AUTH_SESSION_KEY = "anxoni_owner_auth_v1";
 
-const DEFAULT_EXPENSE_CATEGORIES = [
-  "Food & Dining",
-  "Transportation",
-  "Shopping",
-  "Bills & Utilities",
-  "Education",
-  "Tuition",
-  "Health",
-  "Entertainment",
-  "Personal Care",
-  "Groceries",
-  "Others"
-];
+const DEFAULT_EXPENSE_CATEGORIES = [];
 
 const DEFAULT_INCOME_CATEGORIES = [
   "Salary",
@@ -38,7 +26,7 @@ const DEFAULT_PROJECTS = [
     id: "proj-2",
     title: "Semi-Monthly Restaurant Attendance & Payroll",
     stack: ["HTML", "CSS", "JavaScript"],
-    description: "1st–15th and 16th–End cutoff calendar with overnight shift hours, meal deductions, overtime, holiday pay, and printable payslips.",
+    description: "1st–15th and 16th–End cutoff calendar with overnight shift hours, meal breaks, overtime, holiday pay, and printable payslips.",
     link: "salary.html"
   },
   {
@@ -95,18 +83,14 @@ const DEFAULT_STATE = {
   tuitionLedger: [],
   budgets: {
     overall: 15000,
-    categories: {
-      "Food & Dining": 4500,
-      "Transportation": 2000,
-      "Groceries": 3500
-    }
+    categories: {}
   },
   savingsGoals: [],
   payroll: {
     employeeName: "Antonie De Leon",
     dailyRate: 645,
     regularHoursRef: 8,
-    mealDeductionPerMeal: 76.74,
+    mealDeductionPerMeal: 0,
     overtimeMultiplier: 1.25,
     holidayRates: {
       regularWorkday: 1.0,
@@ -119,7 +103,9 @@ const DEFAULT_STATE = {
   messages: []
 };
 
-/* ME */
+/* ============================================================================
+   FIREBASE OWNER AUTHENTICATION
+   ============================================================================ */
 function getOwnerSession() {
   try {
     const raw = localStorage.getItem(AUTH_SESSION_KEY);
@@ -197,7 +183,9 @@ function logoutOwner() {
   localStorage.removeItem(AUTH_SESSION_KEY);
 }
 
-/* 1 */
+/* ============================================================================
+   STATE NORMALIZATION, STORAGE & HELPERS
+   ============================================================================ */
 function cloneDefault() {
   return JSON.parse(JSON.stringify(DEFAULT_STATE));
 }
@@ -219,9 +207,10 @@ function normalizeSyncedState(parsed) {
     budgets: {
       ...base.budgets,
       ...(parsed.budgets || {}),
-      categories: (parsed.budgets && parsed.budgets.categories && typeof parsed.budgets.categories === "object")
-        ? { ...parsed.budgets.categories }
-        : { ...base.budgets.categories }
+      categories:
+        parsed.budgets && parsed.budgets.categories && typeof parsed.budgets.categories === "object"
+          ? { ...parsed.budgets.categories }
+          : {}
     },
     savingsGoals: Array.isArray(parsed.savingsGoals) ? parsed.savingsGoals : [],
     payroll: {
@@ -261,10 +250,13 @@ function saveState(state) {
 
 function formatPeso(val) {
   const num = Number(val) || 0;
-  return "₱" + num.toLocaleString("en-PH", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
+  return (
+    "₱" +
+    num.toLocaleString("en-PH", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })
+  );
 }
 
 function isValidAmount(val) {
@@ -273,19 +265,12 @@ function isValidAmount(val) {
 }
 
 function getAllExpenseCategories(state) {
-  const hidden = new Set(state.hiddenDefaultExpenseCategories || []);
-  const activeDefaults = DEFAULT_EXPENSE_CATEGORIES.filter((c) => !hidden.has(c));
-  return [...activeDefaults, ...(state.customExpenseCategories || [])];
+  const list = Array.isArray(state.customExpenseCategories) ? state.customExpenseCategories : [];
+  return list.length ? list : ["Others"];
 }
 
 function deleteExpenseCategory(state, categoryName) {
-  if (!categoryName || categoryName === "Others") return false;
-  if (DEFAULT_EXPENSE_CATEGORIES.includes(categoryName)) {
-    state.hiddenDefaultExpenseCategories = state.hiddenDefaultExpenseCategories || [];
-    if (!state.hiddenDefaultExpenseCategories.includes(categoryName)) {
-      state.hiddenDefaultExpenseCategories.push(categoryName);
-    }
-  }
+  if (!categoryName) return false;
   state.customExpenseCategories = (state.customExpenseCategories || []).filter((c) => c !== categoryName);
   if (state.budgets && state.budgets.categories) {
     delete state.budgets.categories[categoryName];
@@ -305,7 +290,9 @@ function currentMonthYM() {
   return todayISO().slice(0, 7);
 }
 
-/* 2 */
+/* ============================================================================
+   FIREBASE REALTIME DATABASE SYNC
+   ============================================================================ */
 const FIREBASE_REST_URL =
   "https://anxoni-3ddfb-default-rtdb.asia-southeast1.firebasedatabase.app/personal_finance_sync/antonie_anxoni_hub_2026.json";
 
